@@ -12,7 +12,7 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -183,11 +183,11 @@ async function api(req: Request, name: string) {
     const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
     await db.from("qiziqishlar").insert({ elon_id: id, mijoz_tg_id: user.id, mijoz_ism: fullName });
     await notifyAdmins(
-      `🔔 <b>Yangi mijoz qiziqdi!</b>\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
+      (body.quiet ? `📞 <b>Mijoz raqamni bosdi (qo'ng'iroq qilmoqchi)</b>` : `🔔 <b>Yangi mijoz qiziqdi!</b>`) + `\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
         `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n` + (e.telefon ? `☎️ E'londagi raqam: ${esc(e.telefon)}\n` : "") +
         `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
     );
-    await tg("sendMessage", {
+    if (!body.quiet) await tg("sendMessage", {
       chat_id: user.id,
       text: `✅ E'lon #${e.id} bo'yicha so'rovingiz qabul qilindi!\nTezroq bog'lanishimiz uchun raqamingizni yuboring 👇`,
       reply_markup: contactKeyboard,
@@ -231,6 +231,7 @@ async function api(req: Request, name: string) {
       maydon: num(form.get("maydon")),
       maydon_birlik: str(form.get("maydon_birlik")) ?? "m2",
       qavat: str(form.get("qavat")),
+      qavatlar_soni: num(form.get("qavatlar_soni")),
       tavsif: str(form.get("tavsif")),
       telefon: str(form.get("telefon")),
       sharoitlar: arr(form.get("sharoitlar")),
