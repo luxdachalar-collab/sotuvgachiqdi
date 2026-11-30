@@ -12,7 +12,7 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,tavsif,rasmlar,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -146,6 +146,12 @@ const num = (v: unknown) => {
   return isFinite(n) && n > 0 ? n : null;
 };
 const str = (v: unknown) => (v == null || String(v).trim() === "" ? null : String(v).trim().slice(0, 2000));
+const arr = (v: unknown): string[] => {
+  try {
+    const a = JSON.parse(String(v ?? "[]"));
+    return Array.isArray(a) ? a.map((x) => String(x).slice(0, 50)).slice(0, 20) : [];
+  } catch (_) { return []; }
+};
 
 async function api(req: Request, name: string) {
   if (name === "list") {
@@ -172,13 +178,13 @@ async function api(req: Request, name: string) {
 
   if (name === "interest") {
     const id = Number(body.id);
-    const { data: e } = await db.from("elonlar").select("id,turi,hudud,manzil,narx,valyuta,egasi_tel").eq("id", id).maybeSingle();
+    const { data: e } = await db.from("elonlar").select("id,turi,hudud,manzil,narx,valyuta,telefon").eq("id", id).maybeSingle();
     if (!e) return json({ error: "notfound" }, 404);
     const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
     await db.from("qiziqishlar").insert({ elon_id: id, mijoz_tg_id: user.id, mijoz_ism: fullName });
     await notifyAdmins(
       `🔔 <b>Yangi mijoz qiziqdi!</b>\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
-        `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n` + (e.egasi_tel ? `☎️ Egasi: ${esc(e.egasi_tel)}\n` : "") +
+        `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n` + (e.telefon ? `☎️ E'londagi raqam: ${esc(e.telefon)}\n` : "") +
         `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
     );
     await tg("sendMessage", {
@@ -209,7 +215,7 @@ async function api(req: Request, name: string) {
     const files = form.getAll("photos").filter((x) => x instanceof File) as File[];
     if (!files.length) return json({ error: "Kamida bitta rasm kerak" }, 400);
     const urls: string[] = [];
-    for (const file of files.slice(0, 10)) {
+    for (const file of files.slice(0, 20)) {
       const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
       const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type || "image/jpeg" });
       if (error) return json({ error: "Rasm yuklanmadi: " + error.message }, 500);
@@ -226,7 +232,10 @@ async function api(req: Request, name: string) {
       maydon_birlik: str(form.get("maydon_birlik")) ?? "m2",
       qavat: str(form.get("qavat")),
       tavsif: str(form.get("tavsif")),
-      egasi_tel: str(form.get("egasi_tel")),
+      telefon: str(form.get("telefon")),
+      sharoitlar: arr(form.get("sharoitlar")),
+      remont: str(form.get("remont")),
+      atrofida: arr(form.get("atrofida")),
       rasmlar: urls,
       holat: "faol",
     };
