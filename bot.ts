@@ -1,4 +1,4 @@
-// Sotuvga Chiqdi — Telegram bot + Mini App API (2-versiya)
+// Uy Taklif — Telegram bot + Mini App API (2-versiya)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const TOKEN = Deno.env.get("BOT_TOKEN") ?? "";
@@ -133,7 +133,7 @@ async function handle(u: any) {
 
   await tg("sendMessage", {
     chat_id: chat,
-    text: "Assalomu alaykum! 🏡 Sotuvga Chiqdi botiga xush kelibsiz.\nSotuvdagi uy-joylarni ko'rish uchun pastdagi tugmani bosing 👇",
+    text: "Assalomu alaykum! 🏡 Uy Taklif botiga xush kelibsiz.\nSotuvdagi uy-joylarni ko'rish uchun pastdagi tugmani bosing 👇",
     reply_markup: { inline_keyboard: [[{ text: "🏠 Uylarni ko'rish", web_app: { url: MINI_URL } }]] },
   });
   return tg("sendMessage", { chat_id: chat, text: "Yoki menyudan tanlang:", reply_markup: clientKeyboard });
@@ -264,7 +264,8 @@ Deno.serve(async (req) => {
       const menu = await tg("setChatMenuButton", {
         menu_button: { type: "web_app", text: "🏠 Uylar", web_app: { url: MINI_URL } },
       });
-      return Response.json({ token_bor: TOKEN.length > 20, admins: ADMIN_IDS.length, webhook: res, menu });
+      const me = await tg("getMe", {});
+      return Response.json({ bot: me?.result?.username ?? null, admins: ADMIN_IDS.length, webhook: res, menu });
     }
     return new Response("ok");
   }
