@@ -36,6 +36,9 @@
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; padding-top: 8px; }
+  .filters.two { grid-template-columns: 1.4fr 1fr; }
+  input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
   .filters select, .filters input { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--sep);
     background: var(--bg2); min-width: 0; }
 
@@ -110,8 +113,12 @@
   </div>
   <div id="catalogFilters">
     <div class="chips" id="typeChips"></div>
-    <div class="filters">
+    <div class="filters" id="filters">
       <select id="fRegion"></select>
+      <select id="fArea">
+        <option value="">Maydon</option><option value="0-4">4 sotixgacha</option><option value="4-6">4–6 sotix</option>
+        <option value="6-10">6–10 sotix</option><option value="10-20">10–20 sotix</option><option value="20-">20+ sotix</option>
+      </select>
       <select id="fRooms">
         <option value="">Xonalar</option><option value="1">1 xona</option><option value="2">2 xona</option>
         <option value="3">3 xona</option><option value="4">4+ xona</option>
@@ -172,7 +179,8 @@ const initData = tg?.initData || "";
 const inTelegram = !!initData;
 const params = new URLSearchParams(location.search);
 
-const TYPES = ["Kvartira", "Hovli", "Yer", "Tijorat"];
+const TYPES = ["Kvartira", "Hovli", "Yer", "Dacha"];
+const LAND = (t) => t === "Hovli" || t === "Yer" || t === "Dacha";
 const REGIONS = {
   "Toshkent shahri": ["Bektemir", "Chilonzor", "Mirobod", "Mirzo Ulug'bek", "Olmazor", "Sergeli", "Shayxontohur",
     "Uchtepa", "Yakkasaroy", "Yangihayot", "Yashnobod", "Yunusobod"],
@@ -200,7 +208,7 @@ async function call(name, payload) {
 
 /* ---------- Holat ---------- */
 let items = [];
-const filter = { type: "", region: "", rooms: "", price: "" };
+const filter = { type: "", region: "", rooms: "", area: "", price: "" };
 let currentView = "catalog";
 let isAdmin = false;
 
@@ -219,8 +227,19 @@ function renderChips() {
 }
 $("#typeChips").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
-  filter.type = b.dataset.t; haptic(); renderChips(); renderList();
+  filter.type = b.dataset.t; filter.rooms = ""; filter.area = "";
+  $("#fRooms").value = ""; $("#fArea").value = "";
+  haptic(); renderChips(); renderFilters(); renderList();
 });
+function renderFilters() {
+  const t = filter.type;
+  const showRooms = t === "Kvartira";
+  const showArea = LAND(t);
+  $("#fRooms").classList.toggle("hidden", !showRooms);
+  $("#fArea").classList.toggle("hidden", !showArea);
+  $("#filters").classList.toggle("two", !showRooms && !showArea);
+}
+$("#fArea").addEventListener("change", (e) => { filter.area = e.target.value; renderList(); });
 $("#fRegion").addEventListener("change", (e) => { filter.region = e.target.value; renderList(); });
 $("#fRooms").addEventListener("change", (e) => { filter.rooms = e.target.value; renderList(); });
 $("#fPrice").addEventListener("input", (e) => { filter.price = e.target.value; renderList(); });
@@ -232,6 +251,11 @@ function filtered() {
     if (filter.rooms) {
       const n = Number(filter.rooms);
       if (n >= 4 ? !(e.xonalar >= 4) : e.xonalar !== n) return false;
+    }
+    if (filter.area) {
+      const [lo, hi] = filter.area.split("-").map((x) => (x === "" ? null : Number(x)));
+      const a = Number(e.maydon);
+      if (!e.maydon || (lo != null && a < lo) || (hi != null && a > hi)) return false;
     }
     if (filter.price && e.valyuta !== "UZS" && e.narx > Number(filter.price)) return false;
     return true;
@@ -334,10 +358,10 @@ let curType = "Kvartira";
 
 function renderSeg() {
   $("#segType").innerHTML = TYPES.map((t) => `<button type="button" class="${t === curType ? "on" : ""}" data-t="${t}">${t}</button>`).join("");
-  const land = curType === "Yer" || curType === "Hovli";
+  const land = LAND(curType);
   $("#areaLabel").textContent = land ? "Maydon (sotix)" : "Maydon (m²)";
   $("#roomsField").classList.toggle("hidden", curType === "Yer");
-  $("#floorField").classList.toggle("hidden", curType !== "Kvartira" && curType !== "Tijorat");
+  $("#floorField").classList.toggle("hidden", curType !== "Kvartira");
 }
 $("#segType").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
@@ -387,7 +411,7 @@ async function submitForm() {
   if (!fd.get("hudud")) return alertMsg("Hududni tanlang 📍");
   if (!fd.get("narx")) return alertMsg("Narxni kiriting 💰");
   fd.set("turi", curType);
-  fd.set("maydon_birlik", curType === "Yer" || curType === "Hovli" ? "sotix" : "m2");
+  fd.set("maydon_birlik", LAND(curType) ? "sotix" : "m2");
   fd.set("initData", initData);
   photos.forEach((p, i) => fd.append("photos", p.blob, `photo${i}.jpg`));
   sending = true; tg?.MainButton.showProgress(); $("#submitFallback").disabled = true;
@@ -483,7 +507,7 @@ $("#adminBtn").addEventListener("click", () => { haptic(); show(currentView === 
   tg?.ready(); tg?.expand();
   regionOptions($("#fRegion"), "Barcha hududlar");
   regionOptions($("#hudud"));
-  renderChips(); renderSeg(); renderPhotos();
+  renderChips(); renderFilters(); renderSeg(); renderPhotos();
   show("catalog");
   loadList();
   if (inTelegram) {
