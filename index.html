@@ -182,11 +182,7 @@ const params = new URLSearchParams(location.search);
 const TYPES = ["Kvartira", "Hovli", "Yer", "Dacha"];
 const LAND = (t) => t === "Hovli" || t === "Yer" || t === "Dacha";
 const REGIONS = {
-  "Toshkent shahri": ["Bektemir", "Chilonzor", "Mirobod", "Mirzo Ulug'bek", "Olmazor", "Sergeli", "Shayxontohur",
-    "Uchtepa", "Yakkasaroy", "Yangihayot", "Yashnobod", "Yunusobod"],
-  "Toshkent viloyati": ["Bo'stonliq", "Qibray", "Zangiota", "Toshkent tumani", "Yuqorichirchiq", "O'rtachirchiq",
-    "Quyichirchiq", "Parkent", "Piskent", "Ohangaron", "Bekobod", "Bo'ka", "Chinoz", "Oqqo'rg'on", "Yangiyo'l",
-    "Chirchiq shahri", "Angren shahri", "Olmaliq shahri", "Nurafshon shahri"],
+  "Bo'stonliq tumani": ["Xo'jakent", "Humson", "Chorvoq", "Beshtut", "Qoronqul", "G'azalkent", "Yusufxona", "Sijjak"],
 };
 
 const $ = (s, el = document) => el.querySelector(s);
