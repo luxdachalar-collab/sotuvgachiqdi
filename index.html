@@ -518,8 +518,17 @@ const HEART = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true
 
 /* ---------- Saqlanganlar ---------- */
 let favs = new Set();
+let listLoaded = false;
+// O'chirilgan yoki yashirilgan e'lonlarni saqlanganlardan olib tashlash
+function pruneFavs() {
+  if (!listLoaded) return;
+  const ids = new Set(items.map((x) => x.id));
+  const before = favs.size;
+  favs = new Set([...favs].filter((id) => ids.has(id)));
+  if (favs.size !== before) saveFavs();
+}
 function loadFavs() {
-  const apply = (v) => { try { favs = new Set(JSON.parse(v || "[]").map(Number)); } catch (_) { /* */ } renderChips(); renderList(); };
+  const apply = (v) => { try { favs = new Set(JSON.parse(v || "[]").map(Number)); } catch (_) { /* */ } pruneFavs(); renderChips(); renderList(); };
   if (tg?.CloudStorage && inTelegram) tg.CloudStorage.getItem("favs", (err, v) => apply(err ? null : v));
   else { try { apply(localStorage.getItem("favs")); } catch (_) { /* */ } }
 }
@@ -722,6 +731,7 @@ async function loadList() {
     const r = await fetch(`${API}?api=list`);
     const d = await r.json();
     items = d.items || [];
+    if (Array.isArray(d.items)) { listLoaded = true; pruneFavs(); renderChips(); }
   } catch (e) {
     $("#list").innerHTML = `<div class="empty"><b>⚠️</b>Internet bilan muammo. Qayta urinib ko'ring.</div>`;
     return;
