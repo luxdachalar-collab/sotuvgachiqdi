@@ -897,7 +897,7 @@ function dialPhone(phone) {
   const p = String(phone || "").replace(/[^\d+]/g, "");
   if (!p) return;
   // iPhone Telegram Mini App ichida tel: ni bloklaydi -> Safari orqali; Android'da to'g'ridan-to'g'ri
-  if (IOS_TG && tg?.openLink) tg.openLink(CALL_PAGE + "?p=" + encodeURIComponent(p));
+  if (IOS_TG && tg?.openLink) tg.openLink(CALL_PAGE + "?p=" + encodeURIComponent(p) + "&lang=" + LANG);
   else location.href = "tel:" + p;
 }
 const CALL_PAGE = "https://luxdachalar-collab.github.io/sotuvgachiqdi/call.html";
