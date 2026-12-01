@@ -369,21 +369,38 @@
       <div class="f"><span>Turi *</span><div class="seg" id="segType"></div></div>
 
       <label class="f"><span>Hudud *</span><select class="in" name="hudud" id="hudud" required></select></label>
-      <label class="f"><span>Manzil / mo'ljal</span><input class="in" name="manzil" placeholder="Masalan: Chilonzor 9-kvartal, metro yonida"></label>
-
       <div class="two">
-        <label class="f"><span id="priceLabel">Narx *</span><input class="in" name="narx" type="number" inputmode="numeric" placeholder="65000"></label>
-        <label class="f"><span>Valyuta</span><select class="in" name="valyuta"><option value="USD">$ (dollar)</option><option value="UZS">so'm</option></select></label>
+        <label class="f"><span>Manzil</span><input class="in" name="manzil" placeholder="Ko'cha, uy raqami"></label>
+        <label class="f"><span>Mo'ljal</span><input class="in" name="moljal" placeholder="Korzinka yonida"></label>
       </div>
       <div class="two">
+        <label class="f"><span>Narx</span><input class="in" name="narx" type="number" inputmode="numeric" placeholder="65000"></label>
+        <label class="f"><span>Valyuta</span><select class="in" name="valyuta"><option value="USD">$ (dollar)</option><option value="UZS">so'm</option></select></label>
+      </div>
+      <div class="two" id="roomsRow">
         <label class="f" id="roomsField"><span>Xonalar</span><input class="in" name="xonalar" type="number" inputmode="numeric" placeholder="3"></label>
+      </div>
+      <div class="two" id="bedRow">
+        <label class="f"><span>Yotoqxonalar</span><input class="in" name="yotoqxona" type="number" inputmode="numeric" placeholder="4"></label>
+        <label class="f"><span>Mehmonxona</span><input class="in" name="mehmonxona" type="number" inputmode="numeric" placeholder="1"></label>
+      </div>
+      <div class="two">
         <label class="f"><span id="areaLabel">Maydon (m²)</span><input class="in" name="maydon" type="number" inputmode="decimal" placeholder="75"></label>
+        <label class="f" id="totalField"><span>Umumiy maydon (m²)</span><input class="in" name="umumiy_maydon" type="number" inputmode="decimal" placeholder="250"></label>
+      </div>
+      <div class="two" id="sizeRow">
+        <label class="f"><span>Eni (m)</span><input class="in" name="eni" type="number" inputmode="decimal" placeholder="20"></label>
+        <label class="f"><span>Uzunasi (m)</span><input class="in" name="uzunasi" type="number" inputmode="decimal" placeholder="30"></label>
       </div>
       <div class="two">
         <label class="f" id="floorField"><span>Qavat</span><input class="in" name="qavat" type="number" inputmode="numeric" placeholder="3"></label>
         <label class="f" id="floorsField"><span>Qavatlar soni</span><input class="in" name="qavatlar_soni" type="number" inputmode="numeric" placeholder="9"></label>
       </div>
       <div class="f"><span>Sharoitlari</span><div class="tags" data-name="sharoitlar" data-multi="1"></div></div>
+      <div class="two" id="poolRow">
+        <label class="f" id="poolOpen"><span>🏊🏻‍♂️ Ochiq basseyn o'lchami</span><input class="in" name="basseyn_ochiq" placeholder="6×12 m"></label>
+        <label class="f" id="poolClosed"><span>🏊🏻‍♂️ Yopiq basseyn o'lchami</span><input class="in" name="basseyn_yopiq" placeholder="4×8 m"></label>
+      </div>
       <div class="f" id="remontField"><span>Remonti</span><div class="tags" data-name="remont"></div></div>
       <div class="f"><span>Atrofida</span><div class="tags" data-name="atrofida" data-multi="1"></div></div>
       <label class="f"><span>Tavsif</span><textarea class="in" name="tavsif" placeholder="Ta'mir, hujjatlar, jihozlar, qulayliklar…"></textarea></label>
@@ -418,15 +435,29 @@ const params = new URLSearchParams(location.search);
 const TYPES = ["Kvartira", "Hovli", "Dacha", "Yer", "Noturar"];
 const LAND = (t) => t === "Hovli" || t === "Yer" || t === "Dacha";
 const TAGS = {
-  sharoitlar: ["Gaz", "Svet", "Suv", "Kanalizatsiya", "Parking", "Garaj", "Hovuz", "Bog'", "Lift", "Qo'riqlash"],
+  sharoitlar: [],
   remont: ["Karobka holatda", "O'rta remont", "Yevro remont"],
   atrofida: ["Maktab", "Bog'cha", "Magazin"],
 };
 const MAX_PHOTOS = 20;
+const BASE = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
+const SHAROIT = {
+  Kvartira: [...BASE, "Parking", "Lift", "Qo'riqlash", "Bolalar maydonchasi"],
+  Hovli: [...BASE, "Qo'riqlash", "Bolalar maydonchasi"],
+  Dacha: [...BASE, "Parking", "Qo'riqlash", "Bolalar maydonchasi", "Manzara", "Ochiq basseyn", "Yopiq basseyn",
+    "Sauna: Turk", "Sauna: Fin", "Mangal / Barbeku", "PlayStation", "WiFi", "Bilyard", "Stol tennisi", "Karaoke",
+    "Futbol uchun maydon", "Mini golf"],
+  Yer: [...BASE, "Parking", "Bolalar maydonchasi"],
+  Noturar: [...BASE, "Parking", "Bolalar maydonchasi"],
+};
+const BEDS = (t) => t === "Hovli" || t === "Dacha";
 const CONTACT = { phone: "+998909150606", telegram: "" }; // telegram: username, @ belgisisiz
 const EMO = {
   Kvartira: "🏢", Hovli: "🏠", Dacha: "🏡", Yer: "🌱", Noturar: "🏬",
-  Gaz: "🔥", Svet: "💡", Suv: "💧", Kanalizatsiya: "🚰", Parking: "🅿️", Garaj: "🚗", Hovuz: "🏊", "Bog'": "🌳", Lift: "🛗", "Qo'riqlash": "🛡️",
+  Gaz: "🔥", Svet: "💡", Suv: "💧", Kanalizatsiya: "🚰", Parking: "🅿️", Lift: "🛗", "Qo'riqlash": "🛡️", "Bolalar maydonchasi": "🛝",
+  Manzara: "🏔", "Ochiq basseyn": "🏊🏻‍♂️", "Yopiq basseyn": "🏊🏻‍♂️", "Sauna: Turk": "🧖🏻", "Sauna: Fin": "🧖🏻",
+  "Mangal / Barbeku": "🧱", PlayStation: "🎮", WiFi: "📶", Bilyard: "🎱", "Stol tennisi": "🏓", Karaoke: "🎤",
+  "Futbol uchun maydon": "⚽️", "Mini golf": "⛳",
   "Karobka holatda": "🧱", "O'rta remont": "🛠️", "Yevro remont": "✨",
   Maktab: "🏫", "Bog'cha": "🧸", Magazin: "🛒",
 };
@@ -611,7 +642,7 @@ function filtered() {
     if (filter.area && !inRange(e.maydon, filter.area)) return false;
     if (filter.price && (e.valyuta === "UZS" || !inRange(e.narx, filter.price))) return false;
     if (filter.q) {
-      const hay = [e.id, e.turi, e.hudud, e.manzil, e.tavsif, e.remont, ...(e.sharoitlar || []), ...(e.atrofida || [])]
+      const hay = [e.id, e.turi, e.hudud, e.manzil, e.moljal, e.tavsif, e.remont, ...(e.sharoitlar || []), ...(e.atrofida || [])]
         .join(" ").toLowerCase();
       if (!filter.q.split(/\s+/).every((w) => hay.includes(w.replace(/^#/, "")))) return false;
     }
@@ -623,11 +654,19 @@ function filtered() {
   return list;
 }
 
-const line1 = (e) => [e.xonalar ? `${e.xonalar} xonali ${String(e.turi || "").toLowerCase()}` : e.turi, area(e)].filter(Boolean).join(", ");
-const line2 = (e) => {
-  const f = floorTxt(e);
-  return [f, e.remont].filter(Boolean).join(", ");
+const rooms = (e) => {
+  const t = String(e.turi || "").toLowerCase();
+  if (e.yotoqxona) return `${e.yotoqxona} yotoqxonali ${t}`;
+  if (e.xonalar) return `${e.xonalar} xonali ${t}`;
+  return e.turi;
 };
+const line1 = (e) => [rooms(e), area(e), e.umumiy_maydon ? `${Number(e.umumiy_maydon)} m²` : ""].filter(Boolean).join(", ");
+const line2 = (e) => {
+  const size = e.eni && e.uzunasi ? `${Number(e.eni)}×${Number(e.uzunasi)} m` : "";
+  return [floorTxt(e), size, e.remont].filter(Boolean).join(", ");
+};
+const tagTxt = (e, t) => em(t) + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") +
+  (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
 function renderList() {
   const list = filtered();
   $("#count").textContent = items.length ? `${list.length} ta e'lon` : "";
@@ -684,7 +723,10 @@ function openDetail(id) {
   detailId = id;
   const photos = e.rasmlar || [];
   const rows = [
-    ["Turi", e.turi], ["Hudud", e.hudud], ["Manzil", e.manzil], ["Xonalar", e.xonalar],
+    ["Turi", e.turi], ["Hudud", e.hudud], ["Manzil", e.manzil], ["Mo'ljal", e.moljal], ["Xonalar", e.xonalar],
+    ["Yotoqxonalar", e.yotoqxona], ["Mehmonxona", e.mehmonxona],
+    ["Umumiy maydon", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
+    ["Eni", e.eni ? Number(e.eni) + " m" : ""], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""],
     ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + "-qavat" : e.qavat) : ""],
     ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? em(e.remont) : ""], ["E'lon raqami", "#" + e.id],
   ].filter(([, v]) => v);
@@ -695,13 +737,13 @@ function openDetail(id) {
     </div>
     <div class="section">
       <div class="price">${money(e.narx, e.valyuta)}</div>
-      <div class="specs">${specs(e)}</div>
+      <div class="specs">${esc([line1(e), line2(e)].filter(Boolean).join(" · "))}</div>
       <div class="place">📍 ${esc(e.hudud || "")}${e.manzil ? ", " + esc(e.manzil) : ""}</div>
     </div>
     <div class="section"><h3>Ma'lumotlar</h3>
       ${rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${esc(v)}</span></div>`).join("")}
     </div>
-    ${(e.sharoitlar || []).length ? `<div class="section"><h3>Sharoitlari</h3><div class="vtags">${e.sharoitlar.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.sharoitlar || []).length ? `<div class="section"><h3>Sharoitlari</h3><div class="vtags">${e.sharoitlar.map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
     ${(e.atrofida || []).length ? `<div class="section"><h3>Atrofida</h3><div class="vtags">${e.atrofida.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
     ${e.tavsif ? `<div class="section"><h3>Tavsif</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
     <div class="section">${e.telefon ? `<h3>Aloqa</h3><div class="row"><span>Telefon</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
@@ -783,25 +825,37 @@ const picked = { sharoitlar: new Set(), remont: new Set(), atrofida: new Set() }
 function renderTags() {
   document.querySelectorAll("#form .tags").forEach((box) => {
     const name = box.dataset.name;
-    box.innerHTML = TAGS[name].map((t) => `<button type="button" class="${picked[name].has(t) ? "on" : ""}" data-v="${esc(t)}">${esc(em(t))}</button>`).join("");
+    const list = name === "sharoitlar" ? SHAROIT[curType] : TAGS[name];
+    box.innerHTML = list.map((t) => `<button type="button" class="${picked[name].has(t) ? "on" : ""}" data-v="${esc(t)}">${esc(em(t))}</button>`).join("");
   });
 }
 document.querySelectorAll("#form .tags").forEach((box) => box.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   const name = box.dataset.name, v = b.dataset.v, set = picked[name];
   if (set.has(v)) set.delete(v); else { if (box.dataset.multi !== "1") set.clear(); set.add(v); }
-  haptic(); renderTags();
+  haptic(); renderTags(); syncPool();
 }));
+function syncPool() {
+  const o = picked.sharoitlar.has("Ochiq basseyn"), c = picked.sharoitlar.has("Yopiq basseyn");
+  $("#poolOpen").classList.toggle("hidden", !o);
+  $("#poolClosed").classList.toggle("hidden", !c);
+  $("#poolRow").classList.toggle("hidden", !o && !c);
+}
 
 function renderSeg() {
   $("#segType").innerHTML = TYPES.map((t) => `<button type="button" class="${t === curType ? "on" : ""}" data-t="${t}">${em(t)}</button>`).join("");
   const land = LAND(curType);
   $("#areaLabel").textContent = land ? "Maydon (sotix)" : "Maydon (m²)";
-  $("#roomsField").classList.toggle("hidden", curType === "Yer");
+  $("#roomsRow").classList.toggle("hidden", curType !== "Kvartira");
+  $("#bedRow").classList.toggle("hidden", !BEDS(curType));
+  $("#totalField").classList.toggle("hidden", curType !== "Dacha");
+  $("#sizeRow").classList.toggle("hidden", curType !== "Yer");
+  [...picked.sharoitlar].forEach((t) => { if (!SHAROIT[curType].includes(t)) picked.sharoitlar.delete(t); });
+  renderTags(); syncPool();
   $("#floorField").classList.toggle("hidden", curType !== "Kvartira" && curType !== "Noturar");
   $("#floorsField").classList.toggle("hidden", curType === "Yer");
   $("#remontField").classList.toggle("hidden", curType === "Yer");
-  $("#priceLabel").textContent = curType === "Kvartira" ? "Narx (ixtiyoriy)" : "Narx *";
+
 }
 $("#segType").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
@@ -849,7 +903,7 @@ async function submitForm() {
   const fd = new FormData(form);
   if (!photos.length) return alertMsg("Kamida bitta rasm qo'shing 📷");
   if (!fd.get("hudud")) return alertMsg("Hududni tanlang 📍");
-  if (!fd.get("narx") && curType !== "Kvartira") return alertMsg("Narxni kiriting 💰");
+  form.querySelectorAll(".f.hidden input, .two.hidden input").forEach((i) => i.name && fd.delete(i.name));
   fd.set("sharoitlar", JSON.stringify([...picked.sharoitlar]));
   fd.set("remont", curType === "Yer" ? "" : [...picked.remont][0] || "");
   fd.set("atrofida", JSON.stringify([...picked.atrofida]));
@@ -865,7 +919,7 @@ async function submitForm() {
     haptic("heavy");
     alertMsg(`✅ E'lon #${d.id} joylandi! Mijozlar endi uni katalogda ko'radi.`);
     form.reset(); photos = []; renderPhotos(); curType = "Kvartira"; renderSeg();
-    Object.values(picked).forEach((s) => s.clear()); renderTags();
+    Object.values(picked).forEach((s) => s.clear()); renderTags(); syncPool();
     loadList(); loadMine();
   } catch (e) {
     alertMsg("Xatolik: " + e.message);

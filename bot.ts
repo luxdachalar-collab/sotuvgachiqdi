@@ -12,7 +12,7 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -149,7 +149,7 @@ const str = (v: unknown) => (v == null || String(v).trim() === "" ? null : Strin
 const arr = (v: unknown): string[] => {
   try {
     const a = JSON.parse(String(v ?? "[]"));
-    return Array.isArray(a) ? a.map((x) => String(x).slice(0, 50)).slice(0, 20) : [];
+    return Array.isArray(a) ? a.map((x) => String(x).slice(0, 50)).slice(0, 40) : [];
   } catch (_) { return []; }
 };
 
@@ -232,6 +232,14 @@ async function api(req: Request, name: string) {
       maydon_birlik: str(form.get("maydon_birlik")) ?? "m2",
       qavat: str(form.get("qavat")),
       qavatlar_soni: num(form.get("qavatlar_soni")),
+      moljal: str(form.get("moljal")),
+      yotoqxona: num(form.get("yotoqxona")),
+      mehmonxona: num(form.get("mehmonxona")),
+      umumiy_maydon: num(form.get("umumiy_maydon")),
+      eni: num(form.get("eni")),
+      uzunasi: num(form.get("uzunasi")),
+      basseyn_ochiq: str(form.get("basseyn_ochiq")),
+      basseyn_yopiq: str(form.get("basseyn_yopiq")),
       tavsif: str(form.get("tavsif")),
       telefon: str(form.get("telefon")),
       sharoitlar: arr(form.get("sharoitlar")),
