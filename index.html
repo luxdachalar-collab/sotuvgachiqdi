@@ -290,6 +290,17 @@
   .search { margin-top: 10px; height: 44px; border-color: #2E5A80; }
   .search input::-webkit-search-cancel-button { display: none; }
   .sclear { border: 0; background: rgba(255,255,255,.1); color: #fff; width: 26px; height: 26px; border-radius: 50%; padding: 0; font-size: 12px; flex: none; }
+
+  .ctitle { font-size: 22px; font-weight: 800; margin: 14px 2px 6px; }
+  .csub { color: var(--hint); font-size: 14px; margin: 0 2px 16px; }
+  .cbtn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; text-decoration: none; color: #fff;
+    background: var(--card); border: 1px solid var(--sep); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; font: inherit; }
+  .cbtn .ci { width: 44px; height: 44px; border-radius: 12px; background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+  .cbtn b { display: block; font-size: 16px; }
+  .cbtn small { display: block; color: var(--hint); font-size: 13px; margin-top: 2px; }
+  .cbtn.primary { background: linear-gradient(180deg, #1FAAFF, #0A7FE8); border-color: #3CB7FF; }
+  .cbtn.primary .ci { background: rgba(255,255,255,.18); }
+  .cbtn.primary small { color: rgba(255,255,255,.85); }
 </style>
 </head>
 <body>
@@ -333,6 +344,14 @@
   </section>
 
   <section id="vDetail" class="hidden"></section>
+
+  <section id="vContact" class="hidden">
+    <div class="ctitle">📞 Biz bilan bog'lanish</div>
+    <div class="csub">Savolingiz bormi yoki uy tanlashda yordam kerakmi? Bizga yozing yoki qo'ng'iroq qiling.</div>
+    <a class="cbtn primary" id="cCall" href="#"><span class="ci">📞</span><span><b>Qo'ng'iroq qilish</b><small id="cPhoneTxt"></small></span></a>
+    <a class="cbtn" id="cTg" href="#"><span class="ci">✈️</span><span><b>Telegram orqali yozish</b><small id="cTgTxt"></small></span></a>
+    <button class="cbtn" id="cLeave" type="button"><span class="ci">📲</span><span><b>Raqamimni qoldiraman</b><small>Operatorimiz o'zi qo'ng'iroq qiladi</small></span></button>
+  </section>
 
   <section id="vAdmin" class="hidden">
     <div class="tabs">
@@ -378,7 +397,7 @@
 
 <nav class="bnav" id="bnav">
   <button data-nav="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Bosh sahifa</span></button>
-  <button data-nav="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Qidirish</span></button>
+  <button data-nav="contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg><span>Bog'lanish</span></button>
   <button data-nav="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.4-9.3C1.4 7.8 3.4 4.5 6.7 4.2c2-.2 3.7.9 5.3 2.7 1.6-1.8 3.3-2.9 5.3-2.7 3.3.3 5.3 3.6 4.1 6.8-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg><span>Saqlanganlar</span><i class="bdg hidden" id="favCount"></i></button>
 </nav>
 
@@ -404,6 +423,7 @@ const TAGS = {
   atrofida: ["Maktab", "Bog'cha", "Magazin"],
 };
 const MAX_PHOTOS = 20;
+const CONTACT = { phone: "+998909150606", telegram: "" }; // telegram: username, @ belgisisiz
 const EMO = {
   Kvartira: "🏢", Hovli: "🏠", Dacha: "🏡", Yer: "🌱", Noturar: "🏬",
   Gaz: "🔥", Svet: "💡", Suv: "💧", Kanalizatsiya: "🚰", Parking: "🅿️", Garaj: "🚗", Hovuz: "🏊", "Bog'": "🌳", Lift: "🛗", "Qo'riqlash": "🛡️",
@@ -517,14 +537,39 @@ function setType(t) {
 }
 $("#bnav").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-nav]"); if (!b) return;
+  haptic();
   const nav = b.dataset.nav;
-  if (currentView !== "catalog") show("catalog");
-  navMode = nav;
-  if (nav !== "search" && filter.q) { filter.q = ""; $("#fSearch").value = ""; $("#searchClear").classList.add("hidden"); }
-  if (nav === "saved") { setType("__fav"); window.scrollTo(0, 0); return; }
-  setType(filter.type === "__fav" ? "" : filter.type);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  if (nav === "search") setTimeout(() => $("#fSearch").focus(), 120);
+  if (viewerOpen) closeViewer();
+  if (nav === "home") return goHome();
+  if (nav === "saved") { navMode = "saved"; show("catalog"); setType("__fav"); return; }
+  if (nav === "contact") { navMode = "contact"; show("contact"); renderChips(); }
+});
+function goHome() {
+  navMode = "home";
+  Object.assign(filter, { type: "", region: "", rooms: "", area: "", price: "", q: "", sort: "new" });
+  ["#fRegion", "#fRooms", "#fArea", "#fPrice"].forEach((id) => ($(id).value = ""));
+  $("#fSort").value = "new";
+  show("catalog"); renderChips(); renderFilters(); renderList();
+  window.scrollTo(0, 0);
+}
+function renderContact() {
+  const p = CONTACT.phone, t = CONTACT.telegram.replace(/^@/, "");
+  $("#cCall").classList.toggle("hidden", !p);
+  $("#cCall").href = "tel:" + p.replace(/[^\d+]/g, "");
+  $("#cPhoneTxt").textContent = prettyPhone(p);
+  $("#cTg").classList.toggle("hidden", !t);
+  $("#cTgTxt").textContent = t ? "@" + t : "";
+}
+$("#cTg").addEventListener("click", (e) => {
+  e.preventDefault();
+  const url = "https://t.me/" + CONTACT.telegram.replace(/^@/, "");
+  if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
+});
+$("#cLeave").addEventListener("click", () => {
+  if (!tg?.requestContact) return alertMsg("Iltimos, botda 📞 Bog'lanish tugmasini bosing.");
+  tg.requestContact((ok) => {
+    if (ok) { tg.HapticFeedback?.notificationOccurred?.("success"); alertMsg("✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi."); }
+  });
 });
 function renderFilters() {
   const t = filter.type;
@@ -878,8 +923,10 @@ function show(view) {
   $("#vCatalog").classList.toggle("hidden", view !== "catalog");
   $("#vDetail").classList.toggle("hidden", view !== "detail");
   $("#vAdmin").classList.toggle("hidden", view !== "admin");
+  $("#vContact").classList.toggle("hidden", view !== "contact");
+  if (view === "contact") renderContact();
   $("#hdr").classList.toggle("hidden", view === "detail");
-  $("#bnav").classList.toggle("hidden", view !== "catalog");
+  $("#bnav").classList.toggle("hidden", view === "admin");
   $("#adminBtn").textContent = view === "admin" ? "🏠 Katalog" : "⚙️ Admin";
   renderChips();
   window.scrollTo(0, 0);
@@ -902,7 +949,7 @@ function syncMainButton() {
   $("#submitFallback").classList.toggle("hidden", inTelegram);
 }
 tg?.BackButton.onClick(() => (viewerOpen ? closeViewer() : show("catalog")));
-$("#adminBtn").addEventListener("click", () => { haptic(); show(currentView === "admin" ? "catalog" : "admin"); });
+$("#adminBtn").addEventListener("click", () => { haptic(); if (currentView === "admin") goHome(); else show("admin"); });
 
 /* ---------- Ishga tushirish ---------- */
 (async function init() {
