@@ -686,11 +686,6 @@ function renderContact() {
   $("#cTg").classList.toggle("hidden", !t);
   $("#cTgTxt").textContent = t ? "@" + t : "";
 }
-$("#cCall").addEventListener("click", (e) => {
-  if (!inTelegram) return; // brauzerda oddiy tel: havolasi ishlaydi
-  e.preventDefault(); haptic("medium");
-  dialPhone(CONTACT.phone);
-});
 $("#cTg").addEventListener("click", (e) => {
   e.preventDefault();
   const url = "https://t.me/" + CONTACT.telegram.replace(/^@/, "");
@@ -889,7 +884,6 @@ function mainAction() {
 }
 function callPhone(e) {
   haptic("medium");
-  if (inTelegram) call("interest", { id: e.id, quiet: true }).catch(() => {});
   dialPhone(e.telefon);
 }
 // Telegram ichida tel: bloklanadi: tashqi sahifa ochiladi va u darhol qo'ng'iroqqa o'tkazadi
