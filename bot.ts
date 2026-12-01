@@ -242,6 +242,35 @@ async function api(req: Request, name: string) {
     return json({ ok: true });
   }
 
+  if (name === "call") {
+    // Mini App ichida tel: ishlamaydi — raqamni chatga kontakt qilib yuboramiz
+    const l: Lang = (await getLang(user.id)) ?? (body.lang === "ru" ? "ru" : "uz");
+    let phone = String(body.phone ?? "");
+    let label = "Uy Taklif";
+    const id = Number(body.id);
+    if (id) {
+      const { data: e } = await db.from("elonlar").select("id,turi,hudud,manzil,narx,valyuta,telefon").eq("id", id).maybeSingle();
+      if (!e?.telefon) return json({ error: "notfound" }, 404);
+      phone = e.telefon;
+      label = "Uy Taklif #" + e.id;
+      const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
+      await db.from("qiziqishlar").insert({ elon_id: id, mijoz_tg_id: user.id, mijoz_ism: fullName });
+      await notifyAdmins(
+        `📞 <b>Mijoz qo'ng'iroq tugmasini bosdi</b>\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
+          `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n☎️ E'londagi raqam: ${esc(e.telefon)}\n` +
+          `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
+      );
+    }
+    phone = phone.replace(/[^\d+]/g, "");
+    if (phone.length < 7) return json({ error: "phone" }, 400);
+    await tg("sendMessage", {
+      chat_id: user.id,
+      text: l === "ru" ? "📞 Нажмите на контакт ниже и выберите «Позвонить»:" : "📞 Quyidagi kontaktni bosing va «Qo'ng'iroq qilish»ni tanlang:",
+    });
+    await tg("sendContact", { chat_id: user.id, phone_number: phone, first_name: label });
+    return json({ ok: true });
+  }
+
   if (!admin) return json({ error: "forbidden" }, 403);
 
   if (name === "admin_list") {

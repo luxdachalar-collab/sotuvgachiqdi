@@ -480,7 +480,7 @@ const RU = {
   "Qimmatroq avval": "Сначала дороже", "Yuklanmoqda…": "Загрузка…", "📞 Biz bilan bog'lanish": "📞 Связаться с нами",
   "Savolingiz bormi yoki uy tanlashda yordam kerakmi? Bizga yozing yoki qo'ng'iroq qiling.": "Есть вопросы или нужна помощь с выбором? Напишите или позвоните нам.",
   "Qo'ng'iroq qilish": "Позвонить", "Telegram orqali yozish": "Написать в Telegram", "Raqamimni qoldiraman": "Оставить свой номер",
-  "Operatorimiz o'zi qo'ng'iroq qiladi": "Оператор сам вам перезвонит", "Bosh sahifa": "Главная", "Bog'lanish": "Связь",
+  "Operatorimiz o'zi qo'ng'iroq qiladi": "Оператор сам вам перезвонит", "📞 Raqam bot chatiga yuborildi. Kontaktni bosib qo'ng'iroq qiling.": "📞 Номер отправлен в чат бота. Нажмите на контакт, чтобы позвонить.", "Xatolik yuz berdi, qaytadan urinib ko'ring.": "Произошла ошибка, попробуйте ещё раз.", "Bosh sahifa": "Главная", "Bog'lanish": "Связь",
   "Saqlanganlar": "Избранное", "Kattalashtirish uchun 2 marta bosing": "Нажмите дважды для увеличения",
   Turi: "Тип", Manzil: "Адрес", "Mo'ljal": "Ориентир", Yotoqxonalar: "Спальни", Mehmonxona: "Гостиная", "Yashash maydoni": "Жилая площадь",
   Eni: "Ширина", Uzunasi: "Длина", Qavat: "Этаж", "Qavatlar soni": "Этажность", Remonti: "Ремонт", "E'lon raqami": "Номер объявления",
@@ -686,6 +686,11 @@ function renderContact() {
   $("#cTg").classList.toggle("hidden", !t);
   $("#cTgTxt").textContent = t ? "@" + t : "";
 }
+$("#cCall").addEventListener("click", (e) => {
+  if (!inTelegram) return; // brauzerda oddiy tel: havolasi ishlaydi
+  e.preventDefault(); haptic("medium");
+  sendCallContact({ phone: CONTACT.phone });
+});
 $("#cTg").addEventListener("click", (e) => {
   e.preventDefault();
   const url = "https://t.me/" + CONTACT.telegram.replace(/^@/, "");
@@ -884,8 +889,18 @@ function mainAction() {
 }
 function callPhone(e) {
   haptic("medium");
-  if (inTelegram) call("interest", { id: e.id, quiet: true }).catch(() => {});
+  if (inTelegram) return sendCallContact({ id: e.id });
   location.href = "tel:" + String(e.telefon).replace(/[^\d+]/g, "");
+}
+// Telegram ichida tel: havolasi ishlamaydi: bot raqamni chatga kontakt qilib yuboradi
+async function sendCallContact(payload) {
+  try {
+    await call("call", { ...payload, lang: LANG });
+    tg.HapticFeedback?.notificationOccurred?.("success");
+    tg.showAlert(t("📞 Raqam bot chatiga yuborildi. Kontaktni bosib qo'ng'iroq qiling."), () => tg.close());
+  } catch (_) {
+    alertMsg(t("Xatolik yuz berdi, qaytadan urinib ko'ring."));
+  }
 }
 
 /* ---------- Rasmni to'liq ekranda ko'rish ---------- */
