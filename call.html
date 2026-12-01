@@ -44,7 +44,8 @@
 <script>
   var q = new URLSearchParams(location.search);
   var p = (q.get("p") || "").replace(/[^\d+]/g, "");
-  if (q.get("lang") === "ru" || /^ru/i.test(navigator.language || "")) {
+  var L = q.get("lang") || (/^ru/i.test(navigator.language || "") ? "ru" : "uz");
+  if (L === "ru") {
     document.documentElement.lang = "ru";
     document.getElementById("lbl").textContent = "Связаться с продавцом";
     document.getElementById("callTxt").textContent = "Позвонить";
