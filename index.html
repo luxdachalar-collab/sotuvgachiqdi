@@ -130,6 +130,9 @@
   .photos .p { aspect-ratio: 1; border-radius: 10px; background: var(--sep) center/cover; position: relative; }
   .photos .p button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0;
     background: rgba(0,0,0,.65); color: #fff; font-size: 13px; line-height: 22px; padding: 0; }
+  .photos .p .mv { right: auto; left: 3px; top: auto; bottom: 3px; }
+  .photos .p .cover { position: absolute; left: 3px; bottom: 3px; font-size: 10px; font-weight: 700; background: #079EFF; color: #fff; padding: 2px 6px; border-radius: 6px; }
+  .photos .p .no { position: absolute; left: 4px; top: 3px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
   .photos .add { aspect-ratio: 1; border-radius: 10px; border: 2px dashed var(--sep); display: flex; align-items: center;
     justify-content: center; font-size: 28px; color: var(--hint); cursor: pointer; }
   .note { font-size: 12px; color: var(--hint); margin-top: 4px; }
@@ -407,6 +410,7 @@
         <label class="f" id="poolOpen"><span>🏊🏻‍♂️ Ochiq basseyn o'lchami</span><input class="in" name="basseyn_ochiq" placeholder="6×12 m"></label>
         <label class="f" id="poolClosed"><span>🏊🏻‍♂️ Yopiq basseyn o'lchami</span><input class="in" name="basseyn_yopiq" placeholder="4×8 m"></label>
       </div>
+      <div class="f" id="isitishField"><span>Isitish tizimi</span><div class="tags" data-name="isitish" data-multi="1"></div></div>
       <div class="f" id="remontField"><span>Remonti</span><div class="tags" data-name="remont"></div></div>
       <div class="f"><span>Atrofida</span><div class="tags" data-name="atrofida" data-multi="1"></div></div>
       <label class="f"><span>Tavsif</span><textarea class="in" name="tavsif" placeholder="Ta'mir, hujjatlar, jihozlar, qulayliklar…"></textarea></label>
@@ -442,6 +446,7 @@ const TYPES = ["Kvartira", "Hovli", "Dacha", "Yer", "Noturar"];
 const LAND = (t) => t === "Hovli" || t === "Yer" || t === "Dacha";
 const TAGS = {
   sharoitlar: [],
+  isitish: ["Gaz", "Svet", "Ko'mir kotel", "Teplovoy nasos", "Moyli kotel"],
   remont: ["Karobka holatda", "O'rta remont", "Yevro remont"],
   atrofida: ["Maktab", "Bog'cha", "Magazin"],
 };
@@ -465,6 +470,7 @@ const EMO = {
   Manzara: "🏔", "Ochiq basseyn": "🏊🏻‍♂️", "Yopiq basseyn": "🏊🏻‍♂️", "Sauna: Turk": "🧖🏻", "Sauna: Fin": "🧖🏻",
   "Mangal / Barbeku": "🧱", PlayStation: "🎮", WiFi: "📶", Bilyard: "🎱", "Stol tennisi": "🏓", Karaoke: "🎤",
   "Futbol uchun maydon": "⚽️", "Mini golf": "⛳",
+  "Ko'mir kotel": "🪨", "Teplovoy nasos": "🌡️", "Moyli kotel": "🛢️",
   "Karobka holatda": "🧱", "O'rta remont": "🛠️", "Yevro remont": "✨",
   Maktab: "🏫", "Bog'cha": "🧸", Magazin: "🛒",
 };
@@ -753,6 +759,7 @@ function openDetail(id) {
     </div>
     ${(e.sharoitlar || []).some((t) => BASE.includes(t)) ? `<div class="section"><h3>Kommunikatsiya</h3><div class="vtags">${e.sharoitlar.filter((t) => BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
     ${(e.sharoitlar || []).some((t) => !BASE.includes(t)) ? `<div class="section"><h3>Sharoitlari</h3><div class="vtags">${e.sharoitlar.filter((t) => !BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.isitish || []).length ? `<div class="section"><h3>Isitish tizimi</h3><div class="vtags">${e.isitish.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
     ${(e.atrofida || []).length ? `<div class="section"><h3>Atrofida</h3><div class="vtags">${e.atrofida.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
     ${e.tavsif ? `<div class="section"><h3>Tavsif</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
     <div class="section">${e.telefon ? `<h3>Aloqa</h3><div class="row"><span>Telefon</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
@@ -830,7 +837,7 @@ async function interest() {
 let photos = []; // {blob, url}
 let curType = "Kvartira";
 
-const picked = { sharoitlar: new Set(), remont: new Set(), atrofida: new Set() };
+const picked = { sharoitlar: new Set(), isitish: new Set(), remont: new Set(), atrofida: new Set() };
 function renderTags() {
   document.querySelectorAll("#form .tags").forEach((box) => {
     const name = box.dataset.name, key = box.dataset.set || name;
@@ -864,6 +871,7 @@ function renderSeg() {
   $("#floorField").classList.toggle("hidden", curType !== "Kvartira" && curType !== "Noturar");
   $("#floorsField").classList.toggle("hidden", curType === "Yer");
   $("#remontField").classList.toggle("hidden", curType === "Yer");
+  $("#isitishField").classList.toggle("hidden", curType === "Yer");
 
 }
 $("#segType").addEventListener("click", (ev) => {
@@ -873,10 +881,14 @@ $("#segType").addEventListener("click", (ev) => {
 
 function renderPhotos() {
   $("#photos").innerHTML = photos.map((p, i) =>
-    `<div class="p" style="background-image:url('${esc(p.url)}')"><button type="button" data-i="${i}">✕</button></div>`).join("") +
+    `<div class="p" style="background-image:url('${esc(p.url)}')"><button type="button" data-i="${i}">✕</button>` +
+    (i === 0 ? `<span class="cover">Muqova</span>` : `<button type="button" class="mv" data-mv="${i}" title="Oldinga">◀</button>`) +
+    `<span class="no">${i + 1}</span></div>`).join("") +
     (photos.length < MAX_PHOTOS ? `<label class="add" for="file">＋</label>` : "");
 }
 $("#photos").addEventListener("click", (ev) => {
+  const mv = ev.target.closest("button[data-mv]");
+  if (mv) { const i = Number(mv.dataset.mv); [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]]; haptic(); renderPhotos(); return; }
   const b = ev.target.closest("button[data-i]"); if (!b) return;
   const [p] = photos.splice(Number(b.dataset.i), 1); if (!p.remote) URL.revokeObjectURL(p.url); renderPhotos();
 });
@@ -897,7 +909,8 @@ function shrink(file, max = 1600, q = 0.82) {
   });
 }
 $("#file").addEventListener("change", async (ev) => {
-  const files = [...ev.target.files].slice(0, MAX_PHOTOS - photos.length);
+  // Tanlash ketma-ketligini saqlash: tanlov oynasi ro'yxatni teskari beradi
+  const files = [...ev.target.files].reverse().slice(0, MAX_PHOTOS - photos.length);
   for (const f of files) {
     const blob = await shrink(f);
     photos.push({ blob, url: URL.createObjectURL(blob) });
@@ -916,6 +929,7 @@ async function submitForm() {
   fd.set("sharoitlar", JSON.stringify([...picked.sharoitlar]));
   fd.set("remont", curType === "Yer" ? "" : [...picked.remont][0] || "");
   fd.set("atrofida", JSON.stringify([...picked.atrofida]));
+  fd.set("isitish", JSON.stringify(curType === "Yer" ? [] : [...picked.isitish]));
   fd.set("turi", curType);
   fd.set("maydon_birlik", LAND(curType) ? "sotix" : "m2");
   fd.set("initData", initData);
@@ -1026,6 +1040,7 @@ function startEdit(e) {
   (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
   if (e.remont) picked.remont.add(e.remont);
   (e.atrofida || []).forEach((t) => picked.atrofida.add(t));
+  (e.isitish || []).forEach((t) => picked.isitish.add(t));
   photos = (e.rasmlar || []).map((u) => ({ remote: u, url: u }));
   renderPhotos(); renderSeg(); renderTags(); syncPool();
   openTab("new"); syncEditUi();

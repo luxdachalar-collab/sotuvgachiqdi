@@ -12,7 +12,7 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -253,6 +253,7 @@ async function api(req: Request, name: string) {
       sharoitlar: arr(form.get("sharoitlar")),
       remont: str(form.get("remont")),
       atrofida: arr(form.get("atrofida")),
+      isitish: arr(form.get("isitish")),
       rasmlar: urls,
     };
     if (name === "create") {

@@ -136,6 +136,7 @@
     row("Qavat", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
     if (!e.qavat) row("Qavatlar soni", e.qavatlar_soni);
     row("Remonti", e.remont);
+    if (e.isitish?.length) row("Isitish", e.isitish.join(", "));
     const sh = e.sharoitlar || [];
     const kom = sh.filter((t) => BASE.includes(t));
     const rest = sh.filter((t) => !BASE.includes(t));
@@ -268,6 +269,10 @@
     (await pickDrop("Электричество", has(/^svet/i) ? "Есть" : "Нет")) && log("✅ Elektr");
     (await pickDrop("Газ", has(/^gaz/i) ? "Магистральный" : "Нет")) && log("✅ Gaz");
     if (has(/^suv/i)) tick("water", ["В доме"]) && log("✅ Suv");
+    const HEAT = { "Gaz": "На газе", "Svet": "Электрическое", "Teplovoy nasos": "Электрическое", "Ko'mir kotel": "На твердом топливе", "Moyli kotel": "На жидком топливе" };
+    const heat = [...new Set((e.isitish || []).map((t) => HEAT[t]).filter(Boolean))];
+    if (heat.length > 1) heat.push("Смешанное");
+    if (heat.length) tick("heating", heat) && log("✅ Isitish: " + heat.join(", "));
     const mebel = has(/mebel/i);
     const fb = $(`[data-testid^="parameters.furnished"][data-testid*="_${mebel ? "yes" : "no"}"]`);
     if (fb && !/_active$/.test(fb.getAttribute("data-testid"))) fb.click();
@@ -291,7 +296,8 @@
     tick("location", ["В предгорьях"]) && log("✅ Joylashuv turi: В предгорьях");
 
     const loc = $('[data-testid=autosuggest-location-search-input]');
-    if (loc) {
+    if (loc && loc.value === HUDUD_OLX(e.hudud)) log("✅ Shahar: " + loc.value);
+    else if (loc) {
       const city = HUDUD_OLX(e.hudud);
       loc.focus();
       setVal(loc, "");
@@ -313,8 +319,6 @@
     log("Joylangandan keyin OLX havolasini botdagi e'longa qo'yib qo'y.");
   }
 
-
-  window.__uyTaklifFill = fill;
 
   // ---------- Panel ----------
   function panel() {
