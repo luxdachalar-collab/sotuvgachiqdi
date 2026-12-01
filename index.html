@@ -448,6 +448,7 @@ const API = "https://kovkripuktlusenvpbej.supabase.co/functions/v1/sotuv-bot";
 const tg = window.Telegram?.WebApp;
 const initData = tg?.initData || "";
 const inTelegram = !!initData;
+const IOS_TG = inTelegram && tg?.platform === "ios";
 const params = new URLSearchParams(location.search);
 /* ---------- Til: UZ / RU ---------- */
 const LANG = (() => {
@@ -686,6 +687,11 @@ function renderContact() {
   $("#cTg").classList.toggle("hidden", !t);
   $("#cTgTxt").textContent = t ? "@" + t : "";
 }
+$("#cCall").addEventListener("click", (e) => {
+  if (!IOS_TG) return; // Android va brauzerda oddiy tel: havolasi ishlaydi
+  e.preventDefault(); haptic("medium");
+  dialPhone(CONTACT.phone);
+});
 $("#cTg").addEventListener("click", (e) => {
   e.preventDefault();
   const url = "https://t.me/" + CONTACT.telegram.replace(/^@/, "");
@@ -890,7 +896,8 @@ function callPhone(e) {
 function dialPhone(phone) {
   const p = String(phone || "").replace(/[^\d+]/g, "");
   if (!p) return;
-  if (inTelegram && tg?.openLink) tg.openLink(CALL_PAGE + "?p=" + encodeURIComponent(p));
+  // iPhone Telegram Mini App ichida tel: ni bloklaydi -> Safari orqali; Android'da to'g'ridan-to'g'ri
+  if (IOS_TG && tg?.openLink) tg.openLink(CALL_PAGE + "?p=" + encodeURIComponent(p));
   else location.href = "tel:" + p;
 }
 const CALL_PAGE = "https://luxdachalar-collab.github.io/sotuvgachiqdi/call.html";
