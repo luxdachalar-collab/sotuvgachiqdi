@@ -38,10 +38,8 @@
     [/bog.?cha/i, "Детский сад"],
     [/magazin/i, "Супермаркет, магазины"],
   ];
-  const HUDUD_RU = {
-    "xo'jakent": "Ходжакент", "humson": "Хумсан", "chorvoq": "Чарвак", "beshtut": "Бештут",
-    "qoronqul": "Каранкуль", "g'azalkent": "Газалкент", "yusufxona": "Юсуфхана", "sijjak": "Сиджак",
-  };
+  // OLX ro'yxatida Bo'stonliqdan faqat shu ikki joy bor
+  const HUDUD_OLX = (h) => /g.?azalkent|humson|qoronqul/i.test(h || "") ? "Газалкент" : "Чарвак";
 
   // ---------- React maydonlariga qiymat yozish ----------
   function setVal(el, v) {
@@ -231,11 +229,21 @@
     tick("comission", ["Нет"]);
     clickChip("comission_no");
 
+    tick("location", ["В предгорьях"]) && log("✅ Joylashuv turi: В предгорьях");
+
     const loc = $('[data-testid=autosuggest-location-search-input]');
-    if (loc && !loc.value) {
-      const ru = HUDUD_RU[String(e.hudud || "").toLowerCase()] || "";
-      setVal(loc, ru ? "Бостанлыкский" : "");
-      log("📍 Joylashuv: ro'yxatdan «Бостанлыкский район»ni o'zing tanla");
+    if (loc) {
+      const city = HUDUD_OLX(e.hudud);
+      loc.focus();
+      setVal(loc, "");
+      setVal(loc, city);
+      let opt = null;
+      for (let i = 0; i < 15 && !opt; i++) {
+        await sleep(300);
+        opt = $$('[data-testid=location-list-item]').find((o) => o.textContent.includes(city) && o.textContent.includes("Ташкентская"));
+      }
+      if (opt) { opt.click(); log("✅ Shahar: " + city); }
+      else log("⚠️ Shaharni o'zing tanla: " + city);
     }
 
     log("⏳ Rasmlar yuklanmoqda…");
