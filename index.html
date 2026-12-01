@@ -689,7 +689,7 @@ function renderContact() {
 $("#cCall").addEventListener("click", (e) => {
   if (!inTelegram) return; // brauzerda oddiy tel: havolasi ishlaydi
   e.preventDefault(); haptic("medium");
-  sendCallContact({ phone: CONTACT.phone });
+  dialPhone(CONTACT.phone);
 });
 $("#cTg").addEventListener("click", (e) => {
   e.preventDefault();
@@ -889,9 +889,17 @@ function mainAction() {
 }
 function callPhone(e) {
   haptic("medium");
-  if (inTelegram) return sendCallContact({ id: e.id });
-  location.href = "tel:" + String(e.telefon).replace(/[^\d+]/g, "");
+  if (inTelegram) call("interest", { id: e.id, quiet: true }).catch(() => {});
+  dialPhone(e.telefon);
 }
+// Telegram ichida tel: bloklanadi: tashqi sahifa ochiladi va u darhol qo'ng'iroqqa o'tkazadi
+function dialPhone(phone) {
+  const p = String(phone || "").replace(/[^\d+]/g, "");
+  if (!p) return;
+  if (inTelegram && tg?.openLink) tg.openLink(CALL_PAGE + "?p=" + encodeURIComponent(p));
+  else location.href = "tel:" + p;
+}
+const CALL_PAGE = "https://luxdachalar-collab.github.io/sotuvgachiqdi/call.html";
 // Telegram ichida tel: havolasi ishlamaydi: bot raqamni chatga kontakt qilib yuboradi
 async function sendCallContact(payload) {
   try {

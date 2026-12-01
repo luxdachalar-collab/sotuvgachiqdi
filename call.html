@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qo'ng'iroq — Uy Taklif</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0f1722;color:#fff;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+a{display:block;width:100%;max-width:340px;padding:18px;border-radius:16px;background:#3b82f6;color:#fff;font-size:22px;font-weight:700;text-decoration:none}
+small{color:#94a3b8;font-size:15px}
+</style></head><body>
+<div style="font-size:48px">📞</div>
+<a id="b" href="#">Qo'ng'iroq qilish</a>
+<small id="n"></small>
+<script>
+var p = (new URLSearchParams(location.search).get("p") || "").replace(/[^\d+]/g, "");
+var b = document.getElementById("b");
+if (p) {
+  b.href = "tel:" + p;
+  document.getElementById("n").textContent = p;
+  location.href = "tel:" + p;
+}
+</script>
+</body></html>
