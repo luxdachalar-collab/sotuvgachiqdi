@@ -11,9 +11,8 @@ if (!SERVICE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
-const MINI_VER = "3"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -89,7 +88,7 @@ const TXT = {
     interest: (n: number) => `✅ Ваша заявка по объявлению #${n} принята!\nОтправьте свой номер, чтобы мы быстрее связались с вами 👇`,
   },
 };
-const miniUrl = (l: Lang, extra = "") => MINI_URL + "?v=" + MINI_VER + "&lang=" + l + extra;
+const miniUrl = (l: Lang, extra = "") => MINI_URL + "?lang=" + l + extra;
 async function getLang(id: number): Promise<Lang | null> {
   const { data } = await db.from("bot_foydalanuvchilar").select("til").eq("tg_id", id).maybeSingle();
   return data?.til === "ru" ? "ru" : data?.til === "uz" ? "uz" : null;
@@ -106,7 +105,7 @@ const clientKeyboard = (l: Lang) => ({
 });
 const adminKeyboard = (l: Lang) => ({
   keyboard: [
-    [{ text: "⚙️ Admin panel", web_app: { url: MINI_URL + "?v=" + MINI_VER + "&mode=admin" } }],
+    [{ text: "⚙️ Admin panel", web_app: { url: MINI_URL + "?mode=admin" } }],
     [{ text: TXT[l].homes, web_app: { url: miniUrl(l) } }],
     [{ text: TXT[l].lang }],
   ],
@@ -226,7 +225,6 @@ async function api(req: Request, name: string) {
   if (name === "me") return json({ admin, first_name: user.first_name ?? "" });
 
   if (name === "interest") {
-    if (body.quiet) return json({ ok: true }); // qo'ng'iroq tugmasi: xabar yubormaymiz
     const id = Number(body.id);
     const { data: e } = await db.from("elonlar").select("id,turi,hudud,manzil,narx,valyuta,telefon").eq("id", id).maybeSingle();
     if (!e) return json({ error: "notfound" }, 404);
@@ -241,35 +239,6 @@ async function api(req: Request, name: string) {
       const l: Lang = (await getLang(user.id)) ?? (body.lang === "ru" ? "ru" : "uz");
       await tg("sendMessage", { chat_id: user.id, text: TXT[l].interest(e.id), reply_markup: contactKeyboard(l) });
     }
-    return json({ ok: true });
-  }
-
-  if (name === "call") {
-    // Mini App ichida tel: ishlamaydi — raqamni chatga kontakt qilib yuboramiz
-    const l: Lang = (await getLang(user.id)) ?? (body.lang === "ru" ? "ru" : "uz");
-    let phone = String(body.phone ?? "");
-    let label = "Uy Taklif";
-    const id = Number(body.id);
-    if (id) {
-      const { data: e } = await db.from("elonlar").select("id,turi,hudud,manzil,narx,valyuta,telefon").eq("id", id).maybeSingle();
-      if (!e?.telefon) return json({ error: "notfound" }, 404);
-      phone = e.telefon;
-      label = "Uy Taklif #" + e.id;
-      const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
-      await db.from("qiziqishlar").insert({ elon_id: id, mijoz_tg_id: user.id, mijoz_ism: fullName });
-      await notifyAdmins(
-        `📞 <b>Mijoz qo'ng'iroq tugmasini bosdi</b>\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
-          `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n☎️ E'londagi raqam: ${esc(e.telefon)}\n` +
-          `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
-      );
-    }
-    phone = phone.replace(/[^\d+]/g, "");
-    if (phone.length < 7) return json({ error: "phone" }, 400);
-    await tg("sendMessage", {
-      chat_id: user.id,
-      text: l === "ru" ? "📞 Нажмите на контакт ниже и выберите «Позвонить»:" : "📞 Quyidagi kontaktni bosing va «Qo'ng'iroq qilish»ni tanlang:",
-    });
-    await tg("sendContact", { chat_id: user.id, phone_number: phone, first_name: label });
     return json({ ok: true });
   }
 
@@ -321,6 +290,7 @@ async function api(req: Request, name: string) {
       moljal: str(form.get("moljal")),
       yotoqxona: num(form.get("yotoqxona")),
       mehmonxona: num(form.get("mehmonxona")),
+      sanuzel: num(form.get("sanuzel")),
       umumiy_maydon: num(form.get("umumiy_maydon")),
       eni: num(form.get("eni")),
       uzunasi: num(form.get("uzunasi")),
@@ -392,7 +362,7 @@ Deno.serve(async (req) => {
         allowed_updates: ["message", "callback_query"],
       });
       const menu = await tg("setChatMenuButton", {
-        menu_button: { type: "web_app", text: "🏠 Uylar", web_app: { url: MINI_URL + "?v=" + MINI_VER } },
+        menu_button: { type: "web_app", text: "🏠 Uylar", web_app: { url: MINI_URL } },
       });
       const me = await tg("getMe", {});
       return Response.json({ bot: me?.result?.username ?? null, admins: ADMIN_IDS.length, webhook: res, menu });

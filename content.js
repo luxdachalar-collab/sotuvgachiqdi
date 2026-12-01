@@ -37,6 +37,7 @@
     [/maktab/i, "Школа"],
     [/bog.?cha/i, "Детский сад"],
     [/magazin/i, "Супермаркет, магазины"],
+    [/kafe|restoran/i, "Рестораны, кафе"],
   ];
   // OLX ro'yxatida Bo'stonliqdan faqat shu ikki joy bor
   const HUDUD_OLX = (h) => /g.?azalkent|humson|qoronqul/i.test(h || "") ? "Газалкент" : "Чарвак";
@@ -114,7 +115,8 @@
     "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф",
     "Ko'mir kotel": "Угольный котёл", "Teplovoy nasos": "Тепловой насос", "Moyli kotel": "Жидкотопливный котёл",
     "Karobka holatda": "Коробка (без ремонта)", "O'rta remont": "Средний ремонт", "Yevro remont": "Евроремонт",
-    Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин",
+    Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин", Kafe: "Кафе", Restoran: "Ресторан", Dorixona: "Аптека",
+    "Aylanma yo'l": "Кольцевая дорога",
   };
   const ru = (x) => RU[x] || x;
   const plural = (n, one, few, many) => {
@@ -161,6 +163,7 @@
     row("Xonalar", e.xonalar);
     row("Yotoqxonalar", e.yotoqxona);
     row("Mehmonxona", e.mehmonxona);
+    row("Sanuzellar", e.sanuzel);
     row("Maydoni", e.maydon && `${e.maydon} ${e.maydon_birlik === "sotix" ? "sotix" : "m²"}`);
     row("Yashash maydoni", e.umumiy_maydon && `${e.umumiy_maydon} m²`);
     row("Eni x uzunasi", e.eni && e.uzunasi && `${e.eni} x ${e.uzunasi} m`);
@@ -192,6 +195,7 @@
     row("Комнат", e.xonalar);
     row("Спальни", e.yotoqxona);
     row("Гостиная", e.mehmonxona);
+    row("Санузлы", e.sanuzel);
     row("Площадь участка", e.maydon && (e.maydon_birlik === "sotix" ? sotkiRu(e.maydon) : `${e.maydon} м²`));
     row("Жилая площадь", e.umumiy_maydon && `${e.umumiy_maydon} м²`);
     row("Размер участка", e.eni && e.uzunasi && `${e.eni} x ${e.uzunasi} м`);
@@ -329,6 +333,7 @@
     if (tk === "dacha" || tk === "hovli") (await pickDrop("Тип дома", tk === "dacha" ? "Дача" : "Дом")) && log("✅ Uy turi");
     (await pickDrop("Электричество", has(/^svet/i) ? "Есть" : "Нет")) && log("✅ Elektr");
     (await pickDrop("Газ", has(/^gaz/i) ? "Магистральный" : "Нет")) && log("✅ Gaz");
+    if (e.sanuzel) (await pickDrop("Санузел", Number(e.sanuzel) >= 2 ? "2 санузла и более" : "Раздельный")) && log("✅ Sanuzel");
     if (has(/^suv/i)) tick("water", ["В доме"]) && log("✅ Suv");
     const HEAT = { "Gaz": "На газе", "Svet": "Электрическое", "Teplovoy nasos": "Электрическое", "Ko'mir kotel": "На твердом топливе", "Moyli kotel": "На жидком топливе" };
     const heat = [...new Set((e.isitish || []).map((t) => HEAT[t]).filter(Boolean))];

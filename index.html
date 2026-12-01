@@ -313,144 +313,204 @@
     border: 1px solid rgba(7,158,255,.4); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
   .mine .acts button.del { color: #ff6b81; }
 
-  /* ===== UYTAKLIF — Premium Black & Gold ===== */
-  :root { --bg: #080A0C; --bg2: #191B1E; --card: #111315; --text: #FFFFFF; --hint: #B8B8B8; --sep: rgba(146,146,146,.55);
-    --line: #929292; --gold: #E8B94F; --gold2: #F1C96A; --btn: #E8B94F; --btn-text: #080A0C; --link: #F1C96A; }
+  /* ===== UYTAKLIF — Krem & Jigarrang ===== */
+  :root { --bg: #FBF5F1; --bg2: #F3E7DE; --card: #FFFFFF; --text: #1E1712; --hint: #6F625A; --sep: #EADCD2; --line: #E6D6CA;
+    --brown: #8A3B12; --brown2: #6E2E0D; --cream: #F5E9DF; --btn: #8A3B12; --btn-text: #fff; --link: #8A3B12;
+    --shadow: 0 6px 18px rgba(90,42,18,.08); }
   html, body { background: var(--bg); color: var(--text);
     font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
   .lc { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
 
   /* banner */
   header { padding: 0 12px 2px; }
-  .hero { margin: 0 -12px; height: 150px; padding: 26px 16px 0;
-    background: linear-gradient(90deg, #080A0C 0%, rgba(8,10,12,.9) 30%, rgba(8,10,12,.25) 62%, rgba(8,10,12,.05) 100%),
-      linear-gradient(0deg, #080A0C 0%, rgba(8,10,12,0) 42%), url("hero.jpg") 78% center / auto 112% no-repeat, #080A0C; }
+  .hero { margin: 0 -12px; height: 132px; padding: 26px 16px 0;
+    background: linear-gradient(90deg, #FBF5F1 0%, rgba(251,245,241,.95) 34%, rgba(251,245,241,.2) 62%, rgba(251,245,241,0) 100%),
+      linear-gradient(0deg, #FBF5F1 0%, rgba(251,245,241,0) 30%), url("hero.jpg") 82% center / auto 118% no-repeat, #EFE3D9; }
   .logo { font-size: 34px; }
   .logo .roof { width: 44px; top: -14px; }
-  .logo .tk { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--gold); }
-  .sub { font-size: 14.5px; color: #fff; margin-top: 6px; }
-  .adminbtn, .langbtn { position: absolute; right: 12px; display: inline-flex; align-items: center; gap: 7px; height: 38px;
-    padding: 0 14px; border-radius: 19px; border: 1px solid var(--line); background: rgba(8,10,12,.78); color: #fff;
-    font-weight: 700; font-size: 14px; backdrop-filter: blur(6px); }
-  .adminbtn { top: 16px; }
-  .langbtn { top: 62px; bottom: auto; }
-  .adminbtn .lc, .langbtn .lc { width: 18px; height: 18px; }
+  .logo .roof path, .logo .roof rect { stroke: #3B1D0C; }
+  .logo .roof rect { fill: #3B1D0C; }
+  .logo .uy { color: #3B1D0C; }
+  .logo .tk { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--brown); }
+  .sub { font-size: 14.5px; color: #2B211B; margin-top: 6px; font-weight: 500; }
+  .adminbtn { position: absolute; right: 12px; top: 14px; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 16px;
+    border-radius: 19px; border: 0; background: #4A2716; color: #fff; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); }
+  .adminbtn .lc { width: 18px; height: 18px; }
+  .langsw { position: absolute; right: 12px; top: 60px; display: flex; padding: 3px; border-radius: 20px; background: #fff;
+    border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .adminbtn.hidden + .langsw { top: 18px; }
+  .langsw button { border: 0; background: transparent; color: #3B1D0C; font-weight: 700; font-size: 13px; padding: 6px 13px; border-radius: 16px; }
+  .langsw button.on { background: var(--brown); color: #fff; }
 
-  /* turlar */
-  .cats { gap: 7px; margin-top: 4px; padding: 0; }
-  .cats button { border: 1px solid var(--line); background: var(--card); color: #fff; border-radius: 16px; padding: 12px 2px 10px; gap: 7px;
-    box-shadow: none; }
-  .cats button .ic { width: 30px; height: 30px; filter: none; }
-  .cats button .ic .lc { width: 30px; height: 30px; stroke-width: 1.8; }
-  .cats button .lb { font-size: 12.5px; font-weight: 600; }
-  .cats button.on { background: rgba(232,185,79,.08); border-color: var(--gold); color: #fff; box-shadow: none; }
-  .cats button.on .ic { color: var(--gold); }
+  /* kategoriyalar */
+  .cats { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 2px; margin: 0 -12px; padding-left: 12px; padding-right: 12px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats button { flex: none; border: 0; background: var(--cream); color: #2B211B; border-radius: 20px; padding: 9px 16px;
+    font-weight: 600; font-size: 14px; display: block; box-shadow: none; }
+  .cats button.on { background: var(--brown); color: #fff; box-shadow: none; }
+  .sel svg, .sort svg { fill: none; stroke: currentColor; }
+  .card.big .spx { flex-wrap: nowrap; overflow: hidden; font-size: 13.5px; min-width: 0; }
+  .card.big .spx span + span { margin-left: 9px; padding-left: 9px; }
+  .card.big .ovrow { min-width: 0; }
 
   /* filtrlar */
-  .filters { gap: 7px; padding-top: 12px; }
-  .sel, .sort { border: 1px solid var(--line); background: var(--card); border-radius: 22px; color: #fff; }
+  .filters { gap: 8px; padding-top: 12px; }
+  .sel, .sort { border: 1px solid var(--line); background: #fff; border-radius: 22px; color: #2B211B; box-shadow: 0 2px 8px rgba(90,42,18,.05); }
   .sel { height: 42px; padding-left: 12px; }
-  .sel .lc { width: 18px; height: 18px; color: #fff; }
-  .sel svg, .sort svg { fill: none; stroke: currentColor; }
-  .sel::after, .sort::after { border-color: #fff; }
-  .sel.on { border-color: var(--gold); }
-  .sel.on .lc { color: var(--gold); }
-  .filters select, .sort select { color: #fff; font-size: 13.5px; }
-  .filters select option, .sort select option { background: #111315; color: #fff; }
-  .sort { height: 38px; padding-left: 12px; }
-  .sort .lc { width: 17px; height: 17px; }
-  .listhead { margin: 12px 0 6px; padding: 0 2px; }
+  .sel .lc, .sort .lc { width: 18px; height: 18px; color: #3B1D0C; }
+  .sel::after, .sort::after { border-color: #3B1D0C; }
+  .sel.on { border-color: var(--brown); background: #FFF8F3; }
+  .sel.on .lc { color: var(--brown); }
+  .filters select, .sort select { color: #2B211B; font-size: 14px; font-weight: 600; }
+  .filters select option, .sort select option { background: #fff; color: #1E1712; }
+  .sort { height: 36px; padding-left: 12px; }
+  .listhead { margin: 12px 0 10px; padding: 0 2px; }
   .listhead .count { color: var(--hint); font-size: 14px; }
-  .sechead { display: flex; align-items: center; justify-content: space-between; margin: 10px 2px 12px; }
+  .sechead { display: none; align-items: center; justify-content: space-between; margin: 4px 2px 12px; }
+  .sechead.show { display: flex; }
   .sechead h2 { margin: 0; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-  .sechead h2::before { content: ""; width: 4px; height: 22px; border-radius: 2px; background: var(--gold); }
-  .seeall { border: 0; background: none; color: var(--gold2); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; }
+  .sechead h2::before { content: ""; width: 4px; height: 22px; border-radius: 2px; background: var(--brown); }
+  .seeall { border: 0; background: none; color: var(--brown); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
   .seeall .lc { width: 18px; height: 18px; }
   .savedtitle { display: none !important; }
 
   /* kartalar */
   main { padding: 4px 12px 120px; }
-  .card { display: grid; grid-template-columns: 40% 1fr; gap: 0; background: var(--card); border: 1px solid var(--line);
-    border-radius: 18px; padding: 7px; margin-bottom: 10px; box-shadow: none; overflow: hidden; }
-  .card .ph { border-radius: 12px; aspect-ratio: 1.35 / 1; min-height: 0; height: auto; background-color: #191B1E; }
-  .cheart { left: 7px; right: auto; top: 7px; width: 32px; height: 32px; background: rgba(8,10,12,.62); color: #fff; }
-  .cheart .lc { width: 17px; height: 17px; }
-  .heart.on .lc, .heart.on svg { fill: var(--gold); stroke: var(--gold); }
-  .nph { right: 7px; bottom: 7px; display: inline-flex; align-items: center; gap: 5px; background: rgba(8,10,12,.72);
-    border-radius: 11px; padding: 3px 8px; font-size: 12px; font-weight: 600; }
-  .nph .lc { width: 14px; height: 14px; }
-  .card .body { padding: 3px 4px 2px 11px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
-  .card .top { display: flex; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; }
-  .adminbtn.hidden + .langbtn { top: 16px; }
-  .gbadge { flex: none; background: var(--gold); color: #080A0C; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 10px; }
-  .card .loc { display: flex; align-items: center; gap: 3px; min-width: 0; color: #fff; font-size: 12px; }
-  .card .loc .lc { width: 13px; height: 13px; }
-  .card .loc span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .ttl { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .spx { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; color: #fff; font-size: 12px; min-width: 0; white-space: nowrap; }
-  .card .spx span { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-  .card .spx .lc { width: 15px; height: 15px; stroke-width: 1.8; }
-  .card .bot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .card .price { color: var(--gold2); font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .go { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--gold); color: var(--gold);
-    display: inline-flex; align-items: center; justify-content: center; }
-  .go .lc { width: 16px; height: 16px; }
-  .badge, .card .nm, .card .ln, .card .place, .card .chips2 { display: none; }
+  .card { display: block; background: #fff; border: 0; border-radius: 22px; padding: 0; margin-bottom: 14px; overflow: hidden;
+    box-shadow: var(--shadow); cursor: pointer; }
+  .card .ph { position: relative; aspect-ratio: 16 / 9; border-radius: 0; background: #E9DDD3 center / cover no-repeat; min-height: 0; height: auto; }
+  .cheart { position: absolute; left: auto; right: 12px; top: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+    background: #fff; color: #2B211B; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .cheart .lc { width: 21px; height: 21px; }
+  .heart.on .lc, .heart.on svg { fill: var(--brown); stroke: var(--brown); }
+  .card .body { padding: 10px 16px 14px; display: block; }
+  .card .price { font-size: 26px; font-weight: 800; color: #111; letter-spacing: -.3px; line-height: 1.15; }
+  .card .ttl { font-size: 15.5px; font-weight: 500; color: #2B211B; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .spx { display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; margin-top: 9px; color: #2B211B; font-size: 14px; white-space: nowrap; }
+  .card .spx span { display: inline-flex; align-items: center; gap: 6px; }
+  .card .spx span + span { margin-left: 12px; padding-left: 12px; border-left: 1px solid #DCCBBE; }
+  .card .spx .lc { width: 19px; height: 19px; stroke-width: 1.7; }
+  /* birinchi (katta) karta */
+  .card.big .ph { aspect-ratio: 16 / 10.5; }
+  .card.big .cheart { background: rgba(30,23,18,.55); color: #fff; box-shadow: none; }
+  .card.big .ov { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 16px 14px; color: #fff;
+    background: linear-gradient(0deg, rgba(14,10,8,.88) 0%, rgba(14,10,8,.55) 55%, rgba(14,10,8,0) 100%); }
+  .card.big .price { color: #fff; font-size: 30px; }
+  .card.big .ttl { color: #fff; font-size: 16px; }
+  .card.big .ovrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card.big .spx { color: #fff; margin-top: 7px; }
+  .card.big .spx span + span { border-left-color: rgba(255,255,255,.45); }
+  .more { flex: none; display: inline-flex; align-items: center; gap: 6px; background: #FBEFE3; color: #2B211B; font-weight: 700;
+    font-size: 14px; padding: 9px 14px; border-radius: 20px; }
+  .more .lc { width: 17px; height: 17px; }
+  .badge, .nph, .card .nm, .card .ln, .card .place, .card .chips2, .card .top, .card .bot, .go { display: none; }
   .empty { color: var(--hint); }
-  .empty b { color: var(--gold); display: flex; justify-content: center; }
+  .empty b { color: var(--brown); display: flex; justify-content: center; }
   .empty b .lc { width: 42px; height: 42px; stroke-width: 1.6; }
 
   /* pastki menyu */
-  .bnav { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 9px 6px 8px; background: rgba(8,10,12,.94);
-    border: 1px solid var(--line); border-radius: 26px; }
-  .bnav button { color: #fff; font-size: 13px; font-weight: 600; }
-  .bnav .lc { width: 25px; height: 25px; stroke-width: 1.9; }
-  .bnav button.on { color: var(--gold); }
-  .bnav button[data-nav="home"].on .lc { fill: var(--gold); }
-  .bnav button[data-nav="home"].on .lc path:last-child { fill: none; stroke: #080A0C; }
-  .bnav .bdg { background: var(--gold); color: #080A0C; }
+  .bnav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 8px; background: #fff;
+    border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 8px 26px rgba(90,42,18,.12); gap: 6px; }
+  .bnav button { color: #2B211B; font-size: 13.5px; font-weight: 600; border-radius: 20px; padding: 8px 0 7px; gap: 3px; }
+  .bnav .lc { width: 26px; height: 26px; stroke-width: 1.9; }
+  .bnav button.on { color: var(--brown); background: #F8E9DD; }
+  .bnav button[data-nav="home"].on .lc { fill: var(--brown); }
+  .bnav button[data-nav="home"].on .lc path:last-child { fill: none; stroke: #F8E9DD; }
+  .bnav .bdg { background: var(--brown); color: #fff; }
 
   /* e'lon sahifasi */
-  .section { background: var(--card); border: 1px solid rgba(146,146,146,.35); border-radius: 16px; }
-  .section h3 { color: var(--hint); }
-  .section .price { color: var(--gold2); }
-  .section .nm { color: #fff; font-size: 16px; }
-  .specs { color: #fff; }
-  .place { color: var(--hint); }
-  .row { border-bottom-color: rgba(146,146,146,.25); }
-  .row span:first-child { color: var(--hint); }
-  .vtags span { display: inline-flex; align-items: center; gap: 6px; background: var(--bg2); border: 1px solid rgba(146,146,146,.35); color: #fff; }
-  .vtags .lc { width: 15px; height: 15px; color: var(--gold); }
-  .favbtn { background: var(--bg2); border: 1px solid var(--line); color: #fff; }
-  .favbtn .lc { width: 19px; height: 19px; }
-  .favbtn.on { color: var(--gold); border-color: var(--gold); }
-  .gcount { background: rgba(8,10,12,.72); }
+  #vDetail { padding-top: 2px; }
+  .dtop { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; margin: 4px 0 10px; }
+  .dtop .rbtns { display: flex; gap: 8px; }
+  .cbtnr { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--cream); color: #2B211B; display: flex;
+    align-items: center; justify-content: center; padding: 0; }
+  .cbtnr .lc { width: 21px; height: 21px; }
+  .dlogo { text-align: center; line-height: 1.05; }
+  .dlogo b { font-size: 24px; font-weight: 900; letter-spacing: -.3px; color: #3B1D0C; }
+  .dlogo b span { color: var(--brown); }
+  .dlogo small { display: block; font-size: 12px; color: #2B211B; margin-top: 2px; }
+  .gmain { position: relative; aspect-ratio: 16 / 10.2; border-radius: 22px; background: #E9DDD3 center / cover no-repeat; overflow: hidden; cursor: zoom-in; }
+  .gmain .gc { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; background: rgba(20,14,10,.6);
+    color: #fff; font-weight: 700; font-size: 14px; padding: 6px 11px; border-radius: 14px; }
+  .gmain .gc .lc { width: 17px; height: 17px; }
+  .gmain .gx { position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 12px; background: rgba(20,14,10,.6);
+    color: #fff; display: flex; align-items: center; justify-content: center; }
+  .gmain .gx .lc { width: 19px; height: 19px; }
+  .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 8px; }
+  .thumbs button { aspect-ratio: 1.45; border-radius: 11px; border: 2px solid transparent; padding: 0; background: #E9DDD3 center / cover no-repeat; }
+  .thumbs button.on { border-color: var(--brown); }
+  .thumbs .plus { background: var(--cream); color: var(--brown); font-weight: 800; font-size: 17px; }
+  .dhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 14px; }
+  .dchips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .tchip { display: inline-flex; align-items: center; gap: 5px; background: var(--brown); color: #fff; font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 14px; }
+  .tchip .lc { width: 15px; height: 15px; }
+  .idchip { border: 1.5px solid #3B1D0C; color: #1E1712; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 14px; }
+  .dtitle { font-size: 23px; font-weight: 800; color: #111; margin: 6px 0 0; line-height: 1.2; }
+  .dloc { display: flex; align-items: center; gap: 6px; color: #2B211B; font-size: 15px; margin-top: 4px; }
+  .dloc .lc { width: 18px; height: 18px; }
+  .pcap { background: var(--brown); color: #fff; font-weight: 800; font-size: 22px; padding: 10px 16px; border-radius: 26px; white-space: nowrap; }
+  .blk { background: #fff; border: 1px solid #F0E4DA; border-radius: 20px; padding: 13px 14px; margin-top: 10px; box-shadow: 0 2px 10px rgba(90,42,18,.04); }
+  .blk h3 { margin: 0 0 9px; display: flex; align-items: center; gap: 10px; font-size: 16.5px; font-weight: 800; color: #111; text-transform: none; letter-spacing: 0; }
+  .blk h3 .lc { width: 22px; height: 22px; color: var(--brown); }
+  .stats { display: grid; gap: 0; padding: 12px 4px; }
+  .stats > div { text-align: center; padding: 0 4px; min-width: 0; }
+  .stats > div + div { border-left: 1px solid #EADCD2; }
+  .stats .lc { width: 26px; height: 26px; color: var(--brown); margin: 0 auto 4px; stroke-width: 1.8; }
+  .stats b { display: block; font-size: 17px; font-weight: 800; color: #111; white-space: nowrap; }
+  .stats small { display: block; font-size: 12.5px; color: #2B211B; line-height: 1.2; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0; }
+  .kv .col + .col { border-left: 1px solid #EADCD2; padding-left: 12px; }
+  .kv .col:first-child { padding-right: 12px; }
+  .kv .r { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #F0E4DA; font-size: 14px; }
+  .kv .r:last-child { border-bottom: 0; }
+  .kv .r span { color: #2B211B; }
+  .kv .r b { text-align: right; font-weight: 700; color: #111; }
+  .kv.full { grid-template-columns: 1fr; margin-top: 2px; border-top: 1px solid #F0E4DA; }
+  .caps { display: flex; flex-wrap: wrap; gap: 8px; }
+  .caps span { display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1px solid #EADCD2; border-radius: 18px;
+    padding: 7px 14px; font-size: 14px; color: #1E1712; box-shadow: 0 1px 4px rgba(90,42,18,.06); }
+  .caps .lc { width: 19px; height: 19px; color: var(--brown); stroke-width: 1.8; }
+  .desc { white-space: pre-wrap; font-size: 14.5px; color: #2B211B; }
+  .favbig { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 13px;
+    border: 1.5px solid #3B1D0C; border-radius: 26px; background: #fff; color: var(--brown); font-weight: 700; font-size: 17px; }
+  .favbig .lc { width: 24px; height: 24px; color: #1E1712; }
+  .favbig.on .lc { fill: var(--brown); stroke: var(--brown); }
+  .callbig { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin-top: 10px; padding: 14px;
+    border: 0; border-radius: 26px; background: var(--brown); color: #fff; font-weight: 800; font-size: 19px; }
+  .callbig .lc { width: 24px; height: 24px; }
 
   /* aloqa */
-  .ctitle { display: flex; align-items: center; gap: 10px; }
-  .ctitle .lc { color: var(--gold); width: 24px; height: 24px; }
-  .cbtn { background: var(--card); border: 1px solid var(--line); }
-  .cbtn .ci { background: var(--bg2); color: #fff; }
+  .ctitle { display: flex; align-items: center; gap: 10px; color: #111; }
+  .ctitle .lc { color: var(--brown); width: 24px; height: 24px; }
+  .csub { color: var(--hint); }
+  .cbtn { background: #fff; border: 1px solid var(--line); color: #1E1712; box-shadow: 0 2px 10px rgba(90,42,18,.05); }
+  .cbtn small { color: var(--hint); }
+  .cbtn .ci { background: var(--cream); color: var(--brown); }
   .cbtn .ci .lc { width: 22px; height: 22px; }
-  .cbtn.primary { background: var(--gold); border-color: var(--gold); color: #080A0C; }
-  .cbtn.primary .ci { background: rgba(8,10,12,.12); color: #080A0C; }
-  .cbtn.primary small { color: rgba(8,10,12,.75); }
+  .cbtn.primary { background: var(--brown); border-color: var(--brown); color: #fff; }
+  .cbtn.primary .ci { background: rgba(255,255,255,.18); color: #fff; }
+  .cbtn.primary small { color: rgba(255,255,255,.85); }
 
   /* admin */
-  .pill { background: var(--bg2); color: #fff; }
-  .pill.on { background: var(--gold); color: #080A0C; }
-  .in, .seg button, .tags button, .photos .add, .mine { background-color: var(--card); border-color: rgba(146,146,146,.45); color: #fff; }
-  .seg button.on, .tags button.on { background: var(--gold); border-color: var(--gold); color: #080A0C; }
-  .photos .p .cover { background: var(--gold); color: #080A0C; }
-  .fallback-btn { background: var(--gold); color: #080A0C; }
-  .editbar { background: rgba(232,185,79,.1); border-color: rgba(232,185,79,.5); }
-  .mine .acts button { background: var(--bg2); color: #fff; }
+  .pill { background: var(--cream); color: #2B211B; }
+  .pill.on { background: var(--brown); color: #fff; }
+  .f > span { color: var(--hint); }
+  .in, .seg button, .tags button, .photos .add, .mine { background-color: #fff; border-color: var(--line); color: #1E1712; }
+  .in::placeholder { color: #B5A79D; }
+  select.in option { background: #fff; color: #1E1712; }
+  .seg button.on, .tags button.on { background: var(--brown); border-color: var(--brown); color: #fff; }
+  .photos .p .cover { background: var(--brown); color: #fff; }
+  .fallback-btn { background: var(--brown); color: #fff; }
+  .editbar { background: #FFF4EC; border-color: #E6C6AF; }
+  .mine .acts button { background: var(--cream); color: #2B211B; }
+  .st.yashirin { background: var(--cream); }
+  .note { color: var(--hint); }
+  .loader { color: var(--hint); }
 
   @media (max-width: 360px) {
-    .card .ttl { font-size: 14.5px; } .card .price { font-size: 16.5px; } .card .spx { gap: 7px; font-size: 11.5px; }
-    .gbadge { font-size: 11px; padding: 2px 7px; } .cats button .lb { font-size: 11.5px; }
+    .card .price { font-size: 23px; } .card.big .price { font-size: 26px; } .card .spx { font-size: 13px; }
+    .card .spx span + span { margin-left: 8px; padding-left: 8px; } .pcap { font-size: 19px; padding: 9px 13px; } .dtitle { font-size: 21px; }
   }
-
   @media (min-width: 560px) {
     header, main { max-width: 520px; margin-left: auto; margin-right: auto; }
     .bnav { max-width: 500px; margin: 0 auto; }
@@ -466,7 +526,7 @@
       <div class="sub">Ko'chmas mulk savdosi</div>
     </div>
     <button id="adminBtn" class="adminbtn hidden" type="button"></button>
-    <button id="langBtn" class="langbtn" type="button"></button>
+    <div class="langsw" id="langSw"><button type="button" data-l="uz">UZ</button><button type="button" data-l="ru">RU</button></div>
   </div>
   <div id="catalogFilters">
     <div class="cats" id="typeChips"></div>
@@ -475,16 +535,17 @@
       <button type="button" class="sclear hidden" id="searchClear" aria-label="Tozalash">✕</button></label>
     <div class="filters" id="filters">
       <label class="sel"><i data-ic="map-pin"></i><select id="fRegion"></select></label>
-      <label class="sel" id="selRooms"><i data-ic="sliders"></i><select id="fRooms">
+<label class="sel"><i data-ic="coins"></i><select id="fPrice">
+        <option value="">Narx</option><option value="0-30000">30 000 gacha</option><option value="30000-50000">30–50 ming</option>
+        <option value="50000-80000">50–80 ming</option><option value="80000-120000">80–120 ming</option>
+        <option value="120000-200000">120–200 ming</option><option value="200000-">200 000+</option></select></label>
+      <label class="sel" id="selRooms"><i data-ic="bed"></i><select id="fRooms">
         <option value="">Xonalar</option><option value="1">1 xona</option><option value="2">2 xona</option>
         <option value="3">3 xona</option><option value="4">4+ xona</option></select></label>
       <label class="sel" id="selArea"><i data-ic="land"></i><select id="fArea">
         <option value="">Maydon</option><option value="0-4">4 sotixgacha</option><option value="4-6">4–6 sotix</option>
         <option value="6-10">6–10 sotix</option><option value="10-20">10–20 sotix</option><option value="20-">20+ sotix</option></select></label>
-      <label class="sel"><i data-ic="coins"></i><select id="fPrice">
-        <option value="">Narx, $</option><option value="0-30000">30 000 gacha</option><option value="30000-50000">30–50 ming</option>
-        <option value="50000-80000">50–80 ming</option><option value="80000-120000">80–120 ming</option>
-        <option value="120000-200000">120–200 ming</option><option value="200000-">200 000+</option></select></label>
+      
     </div>
   </div>
   <div class="savedtitle hidden" id="savedTitle">♡ Saqlangan e'lonlar</div>
@@ -542,6 +603,9 @@
         <label class="f"><span>Yotoqxonalar</span><input class="in" name="yotoqxona" type="number" inputmode="numeric" placeholder="4"></label>
         <label class="f"><span>Mehmonxona</span><input class="in" name="mehmonxona" type="number" inputmode="numeric" placeholder="1"></label>
       </div>
+      <div class="two" id="sanRow">
+        <label class="f"><span>Sanuzellar</span><input class="in" name="sanuzel" type="number" inputmode="numeric" placeholder="2"></label>
+      </div>
       <div class="two">
         <label class="f"><span id="areaLabel">Maydon (m²)</span><input class="in" name="maydon" type="number" inputmode="decimal" placeholder="75"></label>
         <label class="f" id="totalField"><span>Yashash maydoni (m²)</span><input class="in" name="umumiy_maydon" type="number" inputmode="decimal" placeholder="250"></label>
@@ -576,8 +640,8 @@
 
 <nav class="bnav" id="bnav">
   <button data-nav="home" class="on"><i data-ic="house"></i><span>Bosh sahifa</span></button>
-  <button data-nav="contact"><i data-ic="phone"></i><span>Bog'lanish</span></button>
   <button data-nav="saved"><i data-ic="heart"></i><span>Saqlanganlar</span><i class="bdg hidden" id="favCount"></i></button>
+  <button data-nav="contact"><i data-ic="phone"></i><span>Bog'lanish</span></button>
 </nav>
 
 <div id="viewer" class="viewer hidden">
@@ -635,7 +699,10 @@ const RU = {
   "✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.": "✅ Спасибо! Наш оператор скоро свяжется с вами.",
   "Iltimos, e'lonni Telegram bot orqali oching.": "Пожалуйста, откройте объявление через Telegram-бот.",
   "✅ So'rovingiz qabul qilindi!\nBot chatiga raqamingizni yuboring — operatorimiz tez orada bog'lanadi.": "✅ Заявка принята!\nОтправьте свой номер в чат бота — оператор скоро свяжется с вами.",
-  Xatolik: "Ошибка", "So'nggi e'lonlar": "Последние объявления", "Barchasini ko'rish": "Смотреть все",
+  Xatolik: "Ошибка", Barcha: "Все", Narx: "Цена", Batafsil: "Подробнее", "Asosiy ma'lumotlar": "Основная информация",
+  Yotoqxona: "Спальни", Sanuzellar: "Санузлы", Sharoitlar: "Удобства", Kafe: "Кафе", Restoran: "Ресторан", Dorixona: "Аптека",
+  "Aylanma yo'l": "Кольцевая дорога", Ulashish: "Поделиться", xona: "комн.", "yashash maydoni": "жилая площадь", maydon: "участок",
+  qavat: "этаж.", Qiziqaman: "Интересует", "So'nggi e'lonlar": "Последние объявления", "Barchasini ko'rish": "Смотреть все",
   "Biz bilan bog'lanish": "Связаться с нами",
 };
 const t = (x) => (LANG === "ru" && RU[x] != null ? RU[x] : x);
@@ -656,7 +723,7 @@ const TAGS = {
   sharoitlar: [],
   isitish: ["Gaz", "Svet", "Ko'mir kotel", "Teplovoy nasos", "Moyli kotel"],
   remont: ["Karobka holatda", "O'rta remont", "Yevro remont"],
-  atrofida: ["Maktab", "Bog'cha", "Magazin"],
+  atrofida: ["Maktab", "Bog'cha", "Magazin", "Kafe", "Restoran", "Dorixona", "Aylanma yo'l"],
   platformalar: ["OLX", "Instagram", "Facebook"],
 };
 const MAX_PHOTOS = 20;
@@ -681,7 +748,7 @@ const EMO = {
   "Futbol uchun maydon": "⚽️", "Mini golf": "⛳",
   "Ko'mir kotel": "🪨", "Teplovoy nasos": "🌡️", "Moyli kotel": "🛢️",
   "Karobka holatda": "🧱", "O'rta remont": "🛠️", "Yevro remont": "✨",
-  Maktab: "🏫", "Bog'cha": "🧸", Magazin: "🛒",
+  Maktab: "🏫", "Bog'cha": "🧸", Magazin: "🛒", Kafe: "☕", Restoran: "🍽", Dorixona: "💊", "Aylanma yo'l": "🛣",
   OLX: "🟢", Instagram: "📸", Facebook: "📘",
 };
 const ICONS = {
@@ -739,12 +806,22 @@ const LC = {
   send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
   smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  ellipsis: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  expand: '<path d="m21 21-6-6m6 6v-4.8m0 4.8h-4.8"/><path d="M3 16.2V21m0 0h4.8M3 21l6-6"/><path d="M21 7.8V3m0 0h-4.8M21 3l-6 6"/><path d="M3 7.8V3m0 0h4.8M3 3l6 6"/>',
+  "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  bath: '<path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>',
   sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
 };
 const I = (n) => `<svg class="lc" viewBox="0 0 24 24" aria-hidden="true">${LC[n] || LC.check}</svg>`;
 const TYPE_IC = { Kvartira: "building-2", Hovli: "house", Dacha: "tent", Yer: "sprout", Noturar: "store" };
 const TAG_IC = {
-  Gaz: "flame", Svet: "zap", Suv: "droplet", Kanalizatsiya: "droplet", Parking: "parking", Lift: "arrow-up-down", "Qo'riqlash": "shield",
+  Gaz: "flame", Svet: "zap", Suv: "droplet", Kanalizatsiya: "bath", Kafe: "coffee", Restoran: "utensils", Dorixona: "pill", "Aylanma yo'l": "route", Parking: "parking", Lift: "arrow-up-down", "Qo'riqlash": "shield",
   Mebel: "sofa", WiFi: "wifi", "Ochiq basseyn": "waves", "Yopiq basseyn": "waves", Manzara: "mountain", "Sauna: Turk": "thermometer",
   "Sauna: Fin": "thermometer", "Mangal / Barbeku": "flame", "Ko'mir kotel": "flame", "Teplovoy nasos": "thermometer", "Moyli kotel": "flame",
   Maktab: "school", "Bog'cha": "school", Magazin: "cart", "Yevro remont": "sparkles", "O'rta remont": "sparkles", "Karobka holatda": "building",
@@ -763,7 +840,7 @@ const REGIONS = {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (n, cur) => n == null ? t("Narx kelishiladi") :
-  (cur === "UZS" ? Number(n).toLocaleString("en-US").replace(/,/g, " ") + (LANG === "ru" ? " сум" : " so'm") : "$ " + Number(n).toLocaleString("en-US").replace(/,/g, " "));
+  (cur === "UZS" ? Number(n).toLocaleString("en-US").replace(/,/g, " ") + (LANG === "ru" ? " сум" : " so'm") : "$" + Number(n).toLocaleString("en-US"));
 const area = (e) => e.maydon ? `${Number(e.maydon)} ${e.maydon_birlik === "sotix" ? (LANG === "ru" ? "сот." : "sotix") : "m²"}` : "";
 const isNum = (v) => /^\d+$/.test(String(v ?? "").trim());
 const floorTxt = (e) => {
@@ -843,8 +920,8 @@ function renderChips() {
   const fav = filter.type === "__fav";
   $("#catalogFilters").classList.toggle("hidden", fav || currentView !== "catalog");
   $("#savedTitle").classList.toggle("hidden", !fav || currentView !== "catalog");
-  $("#typeChips").innerHTML = TYPES.map((x) =>
-    `<button class="${filter.type === x ? "on" : ""}" data-t="${x}"><span class="ic">${icon(x)}</span><span class="lb">${esc(t(x))}</span></button>`).join("");
+  $("#typeChips").innerHTML = ["", ...TYPES].map((x) =>
+    `<button class="${filter.type === x ? "on" : ""}" data-t="${x}">${esc(t(x || "Barcha"))}</button>`).join("");
   $("#favCount").textContent = favs.size;
   $("#favCount").classList.toggle("hidden", !favs.size);
   document.querySelectorAll("#bnav button").forEach((b) => b.classList.toggle("on", b.dataset.nav === navMode));
@@ -852,7 +929,7 @@ function renderChips() {
 }
 $("#typeChips").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
-  setType(filter.type === b.dataset.t ? "" : b.dataset.t);
+  setType(b.dataset.t);
 });
 function setType(t) {
   filter.type = t; filter.rooms = ""; filter.area = "";
@@ -972,8 +1049,9 @@ function anyFilter() { return !!(filter.type || filter.region || filter.rooms ||
 function renderList() {
   const list = filtered();
   const fav = filter.type === "__fav";
-  $("#secTitle").textContent = fav ? t("Saqlanganlar") : t("So'nggi e'lonlar");
-  $("#seeAll").classList.toggle("hidden", !anyFilter());
+  $("#secTitle").textContent = t("Saqlanganlar");
+  $(".sechead").classList.toggle("show", fav);
+  $("#seeAll").classList.toggle("hidden", true);
   const RUS = LANG === "ru";
   $("#count").textContent = items.length ? (RUS ? `Объявлений: ${list.length}` : `${list.length} ta e'lon`) : "";
   if (!items.length) {
@@ -988,21 +1066,17 @@ function renderList() {
       : (RUS ? `<div class="empty"><b>${I("sliders")}</b>По этому запросу ничего не найдено.</div>` : `<div class="empty"><b>${I("sliders")}</b>Bu qidiruv bo'yicha e'lon topilmadi.</div>`);
     return;
   }
-  $("#list").innerHTML = list.map((e) => {
-    const n = (e.rasmlar || []).length;
-    const loc = [t(e.hudud || ""), e.manzil].filter(Boolean).join(", ");
+  $("#list").innerHTML = list.map((e, i) => {
+    const big = i === 0;
+    const title = [cardTitle(e), t(e.hudud || "")].filter(Boolean).join(", ");
+    const info = `<div class="price">${money(e.narx, e.valyuta)}</div><div class="ttl">${esc(title)}</div>`;
     return `
-    <div class="card" data-id="${e.id}">
+    <div class="card${big ? " big" : ""}" data-id="${e.id}">
       <div class="ph" style="background-image:url('${esc((e.rasmlar || [])[0] || "")}')">
         <button class="cheart heart ${favs.has(e.id) ? "on" : ""}" data-fav="${e.id}" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button>
-        ${n ? `<span class="nph">${I("images")}${n}</span>` : ""}
+        ${big ? `<div class="ov"><div class="ovrow"><div class="price">${money(e.narx, e.valyuta)}</div><span class="more">${t("Batafsil")}${I("arrow-right")}</span></div><div class="ttl">${esc(title)}</div><div class="spx">${cardSpecs(e)}</div></div>` : ""}
       </div>
-      <div class="body">
-        <div class="top"><span class="gbadge">${esc(t(e.turi))}</span>${loc ? `<span class="loc">${I("map-pin")}<span>${esc(loc)}</span></span>` : ""}</div>
-        <div class="ttl">${esc(cardTitle(e))}</div>
-        <div class="spx">${cardSpecs(e)}</div>
-        <div class="bot"><span class="price">${money(e.narx, e.valyuta)}</span><span class="go">${I("chevron-right")}</span></div>
-      </div>
+      ${big ? "" : `<div class="body">${info}<div class="spx">${cardSpecs(e)}</div></div>`}
     </div>`;
   }).join("");
 }
@@ -1045,55 +1119,111 @@ async function loadList() {
 /* ---------- E'lon sahifasi ---------- */
 const seqNo = (e) => [...items].sort((a, b) => a.id - b.id).findIndex((x) => x.id === e.id) + 1;
 let detailId = null;
+let galIdx = 0;
 function openDetail(id) {
   const e = items.find((x) => x.id === id); if (!e) return;
-  detailId = id;
+  detailId = id; galIdx = 0;
   const photos = e.rasmlar || [];
-  const rows = [
-    ["Turi", t(e.turi)], ["Hudud", t(e.hudud)], ["Manzil", e.manzil], ["Mo'ljal", e.moljal], ["Xonalar", e.xonalar],
-    ["Yotoqxonalar", e.yotoqxona], ["Mehmonxona", e.mehmonxona],
-    ["Yashash maydoni", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
-    ["Eni", e.eni ? Number(e.eni) + " m" : ""], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""],
-    ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + (LANG === "ru" ? "" : "-qavat") : e.qavat) : ""],
-    ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? t(e.remont) : ""], ["E'lon raqami", "#" + seqNo(e)],
-  ].filter(([, v]) => v);
+  const R = LANG === "ru";
+  // 4 ta asosiy ko'rsatkich
+  const st = [];
+  const rm = e.xonalar || (e.yotoqxona ? Number(e.yotoqxona) + Number(e.mehmonxona || 0) : "");
+  if (rm) st.push(["bed", rm, t("xona")]);
+  const m2 = e.umumiy_maydon ? Number(e.umumiy_maydon) : (e.maydon_birlik !== "sotix" && e.maydon ? Number(e.maydon) : 0);
+  if (m2) st.push(["area", m2 + " m²", t("yashash maydoni")]);
+  if (e.maydon_birlik === "sotix" && e.maydon) st.push(["land", area(e), t("maydon")]);
+  if (e.eni && e.uzunasi) st.push(["area", `${Number(e.eni)}×${Number(e.uzunasi)}`, R ? "м" : "m"]);
+  if (e.qavat) st.push(["building", e.qavatlar_soni && isNum(e.qavat) ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat, t("qavat")]);
+  else if (e.qavatlar_soni) st.push(["building", e.qavatlar_soni, t("qavat")]);
+  const stats = st.slice(0, 4);
+  // asosiy ma'lumotlar: ikki ustun
+  const L = [["Yotoqxona", e.yotoqxona], ["Mehmonxona", e.mehmonxona], ["Isitish tizimi", (e.isitish || []).map(t).join(", ")],
+    ["Xonalar", e.yotoqxona ? "" : e.xonalar], ["Eni", e.eni ? Number(e.eni) + " m" : ""]].filter(([, v]) => v !== "" && v != null);
+  const Rr = [["Qavatlar soni", e.qavatlar_soni], ["Sanuzellar", e.sanuzel], ["Remonti", e.remont ? t(e.remont) : ""],
+    ["Qavat", e.qavat && e.qavatlar_soni ? "" : e.qavat], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""]].filter(([, v]) => v !== "" && v != null);
+  const full = [["Manzil", e.manzil], ["Mo'ljal", e.moljal]].filter(([, v]) => v);
+  const kvrow = ([k, v]) => `<div class="r"><span>${t(k)}</span><b>${esc(v)}</b></div>`;
+  const sh = e.sharoitlar || [];
+  const kom = sh.filter((x) => BASE.includes(x));
+  const rest = sh.filter((x) => !BASE.includes(x));
+  const thumbs = photos.length > 1 ? photos.slice(0, photos.length > 6 ? 5 : 6) : [];
+  const extra = photos.length > 6 ? photos.length - 5 : 0;
+  const fav = favs.has(e.id);
   $("#vDetail").innerHTML = `
-    <div class="gwrap">
-      <div class="gallery" id="gal">${photos.map((p, i) => `<img src="${esc(p)}" data-i="${i}" loading="lazy" alt="">`).join("")}</div>
-      ${photos.length > 1 ? `<span class="gcount" id="gcount">1 / ${photos.length}</span>` : ""}
+    <div class="dtop">
+      <button class="cbtnr" id="dBack" aria-label="Orqaga">${I("chevron-left")}</button>
+      <div class="dlogo"><b>UY<span>TAKLIF</span></b><small>${t("Ko'chmas mulk savdosi")}</small></div>
+      <div class="rbtns"><button class="cbtnr heart ${fav ? "on" : ""}" id="dFav" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button>
+        <button class="cbtnr" id="dMore" aria-label="Menu">${I("ellipsis")}</button></div>
     </div>
-    <div class="section">
-      ${e.nomi ? `<div class="nm">${esc(e.nomi)}</div>` : ""}
-      <div class="price">${money(e.narx, e.valyuta)}</div>
-      <div class="specs">${esc([line1(e), line2(e)].filter(Boolean).join(" · "))}</div>
-      <div class="place">${esc([t(e.hudud || ""), e.manzil].filter(Boolean).join(", "))}</div>
+    <div class="gmain" id="gmain" style="background-image:url('${esc(photos[0] || "")}')">
+      ${photos.length ? `<span class="gc">${I("images")}<span id="gcount">1/${photos.length}</span></span><span class="gx">${I("expand")}</span>` : ""}
     </div>
-    <div class="section"><h3>${t("Ma'lumotlar")}</h3>
-      ${rows.map(([k, v]) => `<div class="row"><span>${t(k)}</span><span>${esc(v)}</span></div>`).join("")}
+    ${thumbs.length ? `<div class="thumbs" id="thumbs">${thumbs.map((p, i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-i="${i}" style="background-image:url('${esc(p)}')"></button>`).join("")}${extra ? `<button type="button" class="plus" data-i="5">+${extra}</button>` : ""}</div>` : ""}
+    <div class="dhead">
+      <div>
+        <div class="dchips"><span class="tchip">${I(TYPE_IC[e.turi] || "house")}${esc(t(e.turi))}</span><span class="idchip">ID/${String(seqNo(e)).padStart(2, "0")}</span></div>
+        <h1 class="dtitle">${esc(cardTitle(e))}</h1>
+        ${e.hudud ? `<div class="dloc">${I("map-pin")}${esc(t(e.hudud))}</div>` : ""}
+      </div>
+      <div class="pcap">${money(e.narx, e.valyuta)}</div>
     </div>
-    ${(e.sharoitlar || []).some((t) => BASE.includes(t)) ? `<div class="section"><h3>${t("Kommunikatsiya")}</h3><div class="vtags">${e.sharoitlar.filter((t) => BASE.includes(t)).map((t) => `<span>${tagI(t)}${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.sharoitlar || []).some((t) => !BASE.includes(t)) ? `<div class="section"><h3>${t("Sharoitlari")}</h3><div class="vtags">${e.sharoitlar.filter((t) => !BASE.includes(t)).map((t) => `<span>${tagI(t)}${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.isitish || []).length ? `<div class="section"><h3>${t("Isitish tizimi")}</h3><div class="vtags">${e.isitish.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
-    ${(e.atrofida || []).length ? `<div class="section"><h3>${t("Atrofida")}</h3><div class="vtags">${e.atrofida.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
-    ${e.tavsif ? `<div class="section"><h3>${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
-    <div class="section">${e.telefon ? `<h3>${t("Aloqa")}</h3><div class="row"><span>${t("Telefon")}</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
-      <button class="favbtn heart ${favs.has(e.id) ? "on" : ""}" id="favBtn">${I("heart")}<span>${favs.has(e.id) ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button></div>
-    ${inTelegram ? "" : `<button class="fallback-btn" id="intFallback">${e.telefon ? prettyPhone(e.telefon) : t("📞 Qiziqaman").replace("📞 ", "")}</button>`}
-    <div style="height:20px"></div>`;
-  const gal = $("#gal");
-  if (gal && photos.length > 1) gal.addEventListener("scroll", () => {
-    const i = Math.round(gal.scrollLeft / gal.clientWidth) + 1;
-    $("#gcount").textContent = `${i} / ${photos.length}`;
+    ${stats.length ? `<div class="blk stats" style="grid-template-columns:repeat(${stats.length},1fr)">${stats.map(([ic, v, l]) => `<div>${I(ic)}<b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>` : ""}
+    ${L.length || Rr.length || full.length ? `<div class="blk"><h3>${I("file-text")}${t("Asosiy ma'lumotlar")}</h3>
+      ${L.length || Rr.length ? `<div class="kv"><div class="col">${L.map(kvrow).join("")}</div><div class="col">${Rr.map(kvrow).join("")}</div></div>` : ""}
+      ${full.length ? `<div class="kv full">${full.map(kvrow).join("")}</div>` : ""}</div>` : ""}
+    ${kom.length ? `<div class="blk"><h3>${I("zap")}${t("Kommunikatsiya")}</h3><div class="caps">${kom.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
+    ${rest.length ? `<div class="blk"><h3>${I("sofa")}${t("Sharoitlar")}</h3><div class="caps">${rest.map((x) => `<span>${esc(tagTxt(e, x))}</span>`).join("")}</div></div>` : ""}
+    ${(e.atrofida || []).length ? `<div class="blk"><h3>${I("map-pin")}${t("Atrofida")}</h3><div class="caps">${e.atrofida.map((x) => `<span>${esc(t(x))}</span>`).join("")}</div></div>` : ""}
+    ${e.tavsif ? `<div class="blk"><h3>${I("file-text")}${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
+    <button class="favbig heart ${fav ? "on" : ""}" id="favBtn">${I("heart")}<span>${fav ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button>
+    <button class="callbig" id="callBtn">${e.telefon ? I("phone") + `<span>${esc(prettyPhone(e.telefon))}</span>` : `<span>${t("Qiziqaman")}</span>`}</button>
+    <div style="height:16px"></div>`;
+  const setG = (i) => {
+    galIdx = i;
+    $("#gmain").style.backgroundImage = `url('${photos[i]}')`;
+    if ($("#gcount")) $("#gcount").textContent = `${i + 1}/${photos.length}`;
+    document.querySelectorAll("#thumbs button").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === i && !b.classList.contains("plus")));
+  };
+  $("#thumbs")?.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-i]"); if (!b) return;
+    haptic();
+    if (b.classList.contains("plus")) return openViewer(photos, 5);
+    setG(Number(b.dataset.i));
   });
-  $("#intFallback")?.addEventListener("click", mainAction);
-  gal?.addEventListener("click", (ev) => { const im = ev.target.closest("img[data-i]"); if (im) openViewer(photos, Number(im.dataset.i)); });
-  $("#favBtn").addEventListener("click", () => {
-    toggleFav(id);
+  // asosiy rasmni surish
+  let sx = null;
+  $("#gmain").addEventListener("touchstart", (ev) => { sx = ev.touches[0].clientX; }, { passive: true });
+  $("#gmain").addEventListener("touchend", (ev) => {
+    if (sx == null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 40 && photos.length > 1) { setG((galIdx + (dx < 0 ? 1 : -1) + photos.length) % photos.length); gmainSwiped = true; }
+  });
+  let gmainSwiped = false;
+  $("#gmain").addEventListener("click", () => { if (gmainSwiped) { gmainSwiped = false; return; } if (photos.length) openViewer(photos, galIdx); });
+  $("#dBack").addEventListener("click", () => { haptic(); show("catalog"); });
+  const syncFav = () => {
     const on = favs.has(id);
-    $("#favBtn").classList.toggle("on", on);
+    $("#dFav").classList.toggle("on", on); $("#favBtn").classList.toggle("on", on);
     $("#favBtn span").textContent = on ? t("Saqlangan") : t("Saqlab qo'yish");
-  });
+  };
+  $("#dFav").addEventListener("click", () => { toggleFav(id); syncFav(); });
+  $("#favBtn").addEventListener("click", () => { toggleFav(id); syncFav(); });
+  $("#callBtn").addEventListener("click", mainAction);
+  $("#dMore").addEventListener("click", () => shareListing(e));
   show("detail");
+}
+function shareListing(e) {
+  const text = [cardTitle(e), t(e.hudud || ""), money(e.narx, e.valyuta)].filter(Boolean).join(" · ");
+  const url = "https://t.me/uytaklif_bot";
+  const go = () => {
+    const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+    if (tg?.openTelegramLink && inTelegram) tg.openTelegramLink(link);
+    else if (navigator.share) navigator.share({ text, url }).catch(() => {});
+    else window.open(link, "_blank");
+  };
+  if (tg?.showPopup && inTelegram) {
+    tg.showPopup({ message: text, buttons: [{ id: "share", type: "default", text: t("Ulashish") }, { type: "cancel" }] }, (b) => { if (b === "share") go(); });
+  } else go();
 }
 
 function mainAction() {
@@ -1178,6 +1308,7 @@ function renderSeg() {
   $("#areaLabel").textContent = land ? "Maydon (sotix)" : "Maydon (m²)";
   $("#roomsRow").classList.toggle("hidden", curType !== "Kvartira");
   $("#bedRow").classList.toggle("hidden", !BEDS(curType));
+  $("#sanRow").classList.toggle("hidden", curType === "Yer");
   $("#totalField").classList.toggle("hidden", !BEDS(curType));
   $("#sizeRow").classList.toggle("hidden", curType !== "Yer");
   [...picked.sharoitlar].forEach((t) => { if (!SHAROIT[curType].includes(t)) picked.sharoitlar.delete(t); });
@@ -1357,7 +1488,7 @@ function startEdit(e) {
   const form = $("#form");
   const set = (name, v) => { const el = form.elements[name]; if (el) el.value = v == null ? "" : String(v).replace(/\.0+$/, ""); };
   ["hudud", "manzil", "moljal", "narx", "valyuta", "xonalar", "yotoqxona", "mehmonxona", "maydon", "umumiy_maydon",
-    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon", "nomi"].forEach((k) => set(k, e[k]));
+    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon", "nomi", "sanuzel"].forEach((k) => set(k, e[k]));
   if (!e.valyuta) set("valyuta", "USD");
   (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
   if (e.remont) picked.remont.add(e.remont);
@@ -1394,7 +1525,7 @@ function show(view) {
   $("#hdr").classList.toggle("hidden", view === "detail");
   $("#bnav").classList.toggle("hidden", view === "admin");
   $("#adminBtn").innerHTML = view === "admin" ? I("house") + "<span>Katalog</span>" : I("settings") + "<span>Admin</span>";
-  $("#langBtn").classList.toggle("hidden", view === "admin" || params.get("mode") === "admin");
+  $("#langSw").classList.toggle("hidden", view === "admin" || params.get("mode") === "admin");
   renderChips();
   window.scrollTo(0, 0);
   syncMainButton();
@@ -1405,10 +1536,9 @@ function syncMainButton() {
   const mb = tg.MainButton;
   mb.offClick(mainAction); mb.offClick(submitForm);
   if (currentView === "detail") {
-    const e = items.find((x) => x.id === detailId);
-    mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : t("📞 Qiziqaman"), color: "#E8B94F", text_color: "#080A0C", is_visible: true }); mb.onClick(mainAction);
+    mb.hide();
   } else if (currentView === "admin" && adminTab === "new") {
-    mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", color: "#E8B94F", text_color: "#080A0C", is_visible: true }); mb.onClick(submitForm);
+    mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", color: "#8A3B12", text_color: "#FFFFFF", is_visible: true }); mb.onClick(submitForm);
   } else {
     mb.hide();
   }
@@ -1421,12 +1551,13 @@ $("#adminBtn").addEventListener("click", () => { haptic(); if (currentView === "
 /* ---------- Ishga tushirish ---------- */
 (async function init() {
   tg?.ready(); tg?.expand();
-  try { tg?.setHeaderColor("#080A0C"); tg?.setBackgroundColor("#080A0C"); tg?.setBottomBarColor?.("#080A0C"); } catch (_) { /* */ }
+  try { tg?.setHeaderColor("#FBF5F1"); tg?.setBackgroundColor("#FBF5F1"); tg?.setBottomBarColor?.("#FBF5F1"); } catch (_) { /* */ }
   hydrateIcons();
   translateStatic();
-  $("#langBtn").innerHTML = I("languages") + `<span>${LANG === "ru" ? "O'zbekcha" : "Русский"}</span>`;
-  $("#langBtn").addEventListener("click", () => {
-    const nl = LANG === "ru" ? "uz" : "ru";
+  document.querySelectorAll("#langSw button").forEach((b) => b.classList.toggle("on", b.dataset.l === LANG));
+  $("#langSw").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-l]"); if (!b || b.dataset.l === LANG) return;
+    const nl = b.dataset.l;
     try { localStorage.setItem("lang", nl); } catch (_) { /* */ }
     const u = new URL(location.href); u.searchParams.set("lang", nl); location.replace(u.toString());
   });
