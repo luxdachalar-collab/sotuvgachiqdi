@@ -149,7 +149,7 @@ const str = (v: unknown) => (v == null || String(v).trim() === "" ? null : Strin
 const arr = (v: unknown): string[] => {
   try {
     const a = JSON.parse(String(v ?? "[]"));
-    return Array.isArray(a) ? a.map((x) => String(x).slice(0, 50)).slice(0, 40) : [];
+    return Array.isArray(a) ? a.map((x) => String(x).slice(0, 600)).slice(0, 40) : [];
   } catch (_) { return []; }
 };
 
@@ -211,17 +211,25 @@ async function api(req: Request, name: string) {
     return json({ ok: true });
   }
 
-  if (name === "create" && form) {
+  if ((name === "create" || name === "update") && form) {
+    // Rasmlar tartibi: "r:<eski url>" yoki "n:<yangi fayl raqami>"
     const files = form.getAll("photos").filter((x) => x instanceof File) as File[];
-    if (!files.length) return json({ error: "Kamida bitta rasm kerak" }, 400);
-    const urls: string[] = [];
+    const order = arr(form.get("order"));
+    const newUrls: string[] = [];
     for (const file of files.slice(0, 20)) {
       const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
       const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type || "image/jpeg" });
       if (error) return json({ error: "Rasm yuklanmadi: " + error.message }, 500);
-      urls.push(db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+      newUrls.push(db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
     }
-    const row = {
+    const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
+    let urls: string[] = order.length
+      ? order.map((o) => (o.startsWith("n:") ? newUrls[Number(o.slice(2))] : o.startsWith("r:") ? o.slice(2) : ""))
+        .filter((u) => u && u.startsWith(prefix))
+      : newUrls;
+    urls = urls.slice(0, 20);
+    if (!urls.length) return json({ error: "Kamida bitta rasm kerak" }, 400);
+    const row: Record<string, unknown> = {
       turi: str(form.get("turi")) ?? "Kvartira",
       hudud: str(form.get("hudud")),
       manzil: str(form.get("manzil")),
@@ -246,11 +254,34 @@ async function api(req: Request, name: string) {
       remont: str(form.get("remont")),
       atrofida: arr(form.get("atrofida")),
       rasmlar: urls,
-      holat: "faol",
     };
-    const { data, error } = await db.from("elonlar").insert(row).select("id").single();
+    if (name === "create") {
+      row.holat = "faol";
+      const { data, error } = await db.from("elonlar").insert(row).select("id").single();
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true, id: data.id });
+    }
+    const id = Number(form.get("id"));
+    const { data: old } = await db.from("elonlar").select("rasmlar").eq("id", id).maybeSingle();
+    if (!old) return json({ error: "E'lon topilmadi" }, 404);
+    const { error } = await db.from("elonlar").update(row).eq("id", id);
     if (error) return json({ error: error.message }, 500);
-    return json({ ok: true, id: data.id });
+    const removed = (old.rasmlar || []).filter((u: string) => !urls.includes(u) && u.startsWith(prefix));
+    if (removed.length) await db.storage.from(BUCKET).remove(removed.map((u: string) => decodeURIComponent(u.slice(prefix.length))));
+    return json({ ok: true, id });
+  }
+
+  if (name === "delete") {
+    const id = Number(body.id);
+    const { data: old } = await db.from("elonlar").select("rasmlar").eq("id", id).maybeSingle();
+    if (!old) return json({ error: "E'lon topilmadi" }, 404);
+    await db.from("qiziqishlar").delete().eq("elon_id", id);
+    const { error } = await db.from("elonlar").delete().eq("id", id);
+    if (error) return json({ error: error.message }, 500);
+    const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
+    const paths = (old.rasmlar || []).filter((u: string) => u.startsWith(prefix)).map((u: string) => decodeURIComponent(u.slice(prefix.length)));
+    if (paths.length) await db.storage.from(BUCKET).remove(paths);
+    return json({ ok: true });
   }
 
   return json({ error: "unknown" }, 404);

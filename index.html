@@ -301,6 +301,10 @@
   .cbtn.primary { background: linear-gradient(180deg, #1FAAFF, #0A7FE8); border-color: #3CB7FF; }
   .cbtn.primary .ci { background: rgba(255,255,255,.18); }
   .cbtn.primary small { color: rgba(255,255,255,.85); }
+
+  .editbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(7,158,255,.12);
+    border: 1px solid rgba(7,158,255,.4); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .mine .acts button.del { color: #ff6b81; }
 </style>
 </head>
 <body>
@@ -359,6 +363,7 @@
       <button class="pill" data-tab="mine">📋 E'lonlar</button>
     </div>
 
+    <div class="editbar hidden" id="editBar"><b></b><button type="button" class="pill" id="editCancel">✕ Bekor qilish</button></div>
     <form id="form" autocomplete="off">
       <div class="f"><span>Rasmlar (1–20 ta) *</span>
         <div class="photos" id="photos"><label class="add" for="file">＋</label></div>
@@ -864,12 +869,12 @@ $("#segType").addEventListener("click", (ev) => {
 
 function renderPhotos() {
   $("#photos").innerHTML = photos.map((p, i) =>
-    `<div class="p" style="background-image:url('${p.url}')"><button type="button" data-i="${i}">✕</button></div>`).join("") +
+    `<div class="p" style="background-image:url('${esc(p.url)}')"><button type="button" data-i="${i}">✕</button></div>`).join("") +
     (photos.length < MAX_PHOTOS ? `<label class="add" for="file">＋</label>` : "");
 }
 $("#photos").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-i]"); if (!b) return;
-  const [p] = photos.splice(Number(b.dataset.i), 1); URL.revokeObjectURL(p.url); renderPhotos();
+  const [p] = photos.splice(Number(b.dataset.i), 1); if (!p.remote) URL.revokeObjectURL(p.url); renderPhotos();
 });
 
 function shrink(file, max = 1600, q = 0.82) {
@@ -910,17 +915,22 @@ async function submitForm() {
   fd.set("turi", curType);
   fd.set("maydon_birlik", LAND(curType) ? "sotix" : "m2");
   fd.set("initData", initData);
-  photos.forEach((p, i) => fd.append("photos", p.blob, `photo${i}.jpg`));
+  let n = 0;
+  const order = photos.map((p) => (p.remote ? "r:" + p.remote : "n:" + n++));
+  photos.filter((p) => !p.remote).forEach((p, i) => fd.append("photos", p.blob, `photo${i}.jpg`));
+  fd.set("order", JSON.stringify(order));
+  if (editId) fd.set("id", editId);
   sending = true; tg?.MainButton.showProgress(); $("#submitFallback").disabled = true;
   try {
-    const r = await fetch(`${API}?api=create`, { method: "POST", body: fd });
+    const r = await fetch(`${API}?api=${editId ? "update" : "create"}`, { method: "POST", body: fd });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "Xatolik");
     haptic("heavy");
-    alertMsg(`✅ E'lon #${d.id} joylandi! Mijozlar endi uni katalogda ko'radi.`);
-    form.reset(); photos = []; renderPhotos(); curType = "Kvartira"; renderSeg();
-    Object.values(picked).forEach((s) => s.clear()); renderTags(); syncPool();
+    alertMsg(editId ? `✅ E'lon #${d.id} yangilandi!` : `✅ E'lon #${d.id} joylandi! Mijozlar endi uni katalogda ko'radi.`);
+    const wasEdit = !!editId;
+    resetForm();
     loadList(); loadMine();
+    if (wasEdit) openTab("mine");
   } catch (e) {
     alertMsg("Xatolik: " + e.message);
   } finally {
@@ -934,6 +944,7 @@ async function loadMine() {
   try {
     const d = await call("admin_list", {});
     const list = d.items || [];
+    mineItems = list;
     $("#mineList").innerHTML = list.length ? list.map((e) => `
       <div class="mine">
         <div class="th" style="background-image:url('${esc((e.rasmlar || [])[0] || "")}')"></div>
@@ -945,6 +956,8 @@ async function loadMine() {
             ${e.holat !== "sotildi" ? `<button data-id="${e.id}" data-h="sotildi">✅ Sotildi</button>` : ""}
             ${e.holat !== "yashirin" ? `<button data-id="${e.id}" data-h="yashirin">🙈 Yashirish</button>` : ""}
             ${e.holat !== "faol" ? `<button data-id="${e.id}" data-h="faol">♻️ Faol qilish</button>` : ""}
+            <button data-edit="${e.id}">✏️ Tahrirlash</button>
+            <button data-del="${e.id}" class="del">🗑 O'chirish</button>
           </div>
         </div>
       </div>`).join("") : `<div class="empty"><b>📋</b>Hali e'lon yo'q.</div>`;
@@ -953,6 +966,10 @@ async function loadMine() {
   }
 }
 $("#mineList").addEventListener("click", async (ev) => {
+  const ed = ev.target.closest("button[data-edit]");
+  if (ed) { const e = mineItems.find((x) => x.id === Number(ed.dataset.edit)); if (e) startEdit(e); return; }
+  const del = ev.target.closest("button[data-del]");
+  if (del) return askDelete(Number(del.dataset.del));
   const b = ev.target.closest("button[data-h]"); if (!b) return;
   try {
     await call("status", { id: Number(b.dataset.id), holat: b.dataset.h });
@@ -961,15 +978,68 @@ $("#mineList").addEventListener("click", async (ev) => {
 });
 
 let adminTab = "new";
+function openTab(t) {
+  adminTab = t;
+  document.querySelectorAll(".tabs .pill").forEach((x) => x.classList.toggle("on", x.dataset.tab === t));
+  $("#form").classList.toggle("hidden", t !== "new");
+  $("#mineList").classList.toggle("hidden", t !== "mine");
+  if (t === "mine") loadMine();
+  window.scrollTo(0, 0);
+  syncMainButton();
+}
 document.querySelector(".tabs").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-tab]"); if (!b) return;
-  adminTab = b.dataset.tab; haptic();
-  document.querySelectorAll(".tabs .pill").forEach((x) => x.classList.toggle("on", x === b));
-  $("#form").classList.toggle("hidden", adminTab !== "new");
-  $("#mineList").classList.toggle("hidden", adminTab !== "mine");
-  if (adminTab === "mine") loadMine();
-  syncMainButton();
+  haptic(); openTab(b.dataset.tab);
 });
+
+/* ---------- Tahrirlash va o'chirish ---------- */
+let editId = null;
+let mineItems = [];
+function resetForm() {
+  editId = null;
+  $("#form").reset();
+  photos.forEach((p) => { if (!p.remote) URL.revokeObjectURL(p.url); });
+  photos = []; renderPhotos(); curType = "Kvartira";
+  Object.values(picked).forEach((s) => s.clear());
+  renderSeg(); renderTags(); syncPool(); syncEditUi();
+}
+function syncEditUi() {
+  $("#editBar").classList.toggle("hidden", !editId);
+  $("#editBar b").textContent = editId ? `✏️ E'lon #${editId} tahrirlanmoqda` : "";
+  document.querySelector('.tabs .pill[data-tab="new"]').textContent = editId ? "✏️ Tahrirlash" : "➕ Yangi e'lon";
+  $("#submitFallback").textContent = editId ? "💾 Saqlash" : "E'lonni joylash";
+  syncMainButton();
+}
+function startEdit(e) {
+  resetForm();
+  editId = e.id;
+  curType = TYPES.includes(e.turi) ? e.turi : "Kvartira";
+  const form = $("#form");
+  const set = (name, v) => { const el = form.elements[name]; if (el) el.value = v == null ? "" : String(v).replace(/\.0+$/, ""); };
+  ["hudud", "manzil", "moljal", "narx", "valyuta", "xonalar", "yotoqxona", "mehmonxona", "maydon", "umumiy_maydon",
+    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon"].forEach((k) => set(k, e[k]));
+  if (!e.valyuta) set("valyuta", "USD");
+  (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
+  if (e.remont) picked.remont.add(e.remont);
+  (e.atrofida || []).forEach((t) => picked.atrofida.add(t));
+  photos = (e.rasmlar || []).map((u) => ({ remote: u, url: u }));
+  renderPhotos(); renderSeg(); renderTags(); syncPool();
+  openTab("new"); syncEditUi();
+}
+$("#editCancel").addEventListener("click", () => { haptic(); resetForm(); openTab("mine"); });
+function askDelete(id) {
+  const msg = `E'lon #${id} butunlay o'chirilsinmi?\nRasmlari ham o'chadi, buni qaytarib bo'lmaydi.`;
+  const go = async (ok) => {
+    if (!ok) return;
+    try {
+      await call("delete", { id });
+      haptic("heavy");
+      if (editId === id) resetForm();
+      loadMine(); loadList();
+    } catch (e) { alertMsg("Xatolik: " + e.message); }
+  };
+  if (tg?.showConfirm && inTelegram) tg.showConfirm(msg, go); else go(confirm(msg));
+}
 
 /* ---------- Ko'rinishlar va Telegram tugmalari ---------- */
 function show(view) {
@@ -995,7 +1065,7 @@ function syncMainButton() {
     const e = items.find((x) => x.id === detailId);
     mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : "📞 Qiziqaman", is_visible: true }); mb.onClick(mainAction);
   } else if (currentView === "admin" && adminTab === "new") {
-    mb.setParams({ text: "✅ E'lonni joylash", is_visible: true }); mb.onClick(submitForm);
+    mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", is_visible: true }); mb.onClick(submitForm);
   } else {
     mb.hide();
   }
