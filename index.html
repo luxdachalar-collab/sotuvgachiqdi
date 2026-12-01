@@ -386,7 +386,7 @@
       </div>
       <div class="two">
         <label class="f"><span id="areaLabel">Maydon (m²)</span><input class="in" name="maydon" type="number" inputmode="decimal" placeholder="75"></label>
-        <label class="f" id="totalField"><span>Umumiy maydon (m²)</span><input class="in" name="umumiy_maydon" type="number" inputmode="decimal" placeholder="250"></label>
+        <label class="f" id="totalField"><span>Yashash maydoni (m²)</span><input class="in" name="umumiy_maydon" type="number" inputmode="decimal" placeholder="250"></label>
       </div>
       <div class="two" id="sizeRow">
         <label class="f"><span>Eni (m)</span><input class="in" name="eni" type="number" inputmode="decimal" placeholder="20"></label>
@@ -725,7 +725,7 @@ function openDetail(id) {
   const rows = [
     ["Turi", e.turi], ["Hudud", e.hudud], ["Manzil", e.manzil], ["Mo'ljal", e.moljal], ["Xonalar", e.xonalar],
     ["Yotoqxonalar", e.yotoqxona], ["Mehmonxona", e.mehmonxona],
-    ["Umumiy maydon", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
+    ["Yashash maydoni", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
     ["Eni", e.eni ? Number(e.eni) + " m" : ""], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""],
     ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + "-qavat" : e.qavat) : ""],
     ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? em(e.remont) : ""], ["E'lon raqami", "#" + e.id],
@@ -848,7 +848,7 @@ function renderSeg() {
   $("#areaLabel").textContent = land ? "Maydon (sotix)" : "Maydon (m²)";
   $("#roomsRow").classList.toggle("hidden", curType !== "Kvartira");
   $("#bedRow").classList.toggle("hidden", !BEDS(curType));
-  $("#totalField").classList.toggle("hidden", curType !== "Dacha");
+  $("#totalField").classList.toggle("hidden", !BEDS(curType));
   $("#sizeRow").classList.toggle("hidden", curType !== "Yer");
   [...picked.sharoitlar].forEach((t) => { if (!SHAROIT[curType].includes(t)) picked.sharoitlar.delete(t); });
   renderTags(); syncPool();
