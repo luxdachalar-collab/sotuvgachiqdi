@@ -114,10 +114,16 @@
     return s.slice(0, 70);
   }
 
+  // OLX emojilarni to'g'ri ko'rsatmaydi — tavsif oddiy matnda
+  const BASE = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
+  const noEmoji = (t) => String(t || "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{25A0}-\u{25FF}]/gu, "").replace(/[ \t]{2,}/g, " ").trim();
+  const poolTxt = (e, t) => t + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") +
+    (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
+
   function buildDesc(e) {
     const L = [];
-    if (e.tavsif) L.push(e.tavsif.trim(), "");
-    const row = (k, v) => v && L.push(`▫️ ${k}: ${v}`);
+    if (e.tavsif) L.push(noEmoji(e.tavsif), "");
+    const row = (k, v) => v && L.push(`${k}: ${v}`);
     row("Hudud", e.hudud);
     row("Manzil", e.manzil);
     row("Mo'ljal", e.moljal);
@@ -126,16 +132,40 @@
     row("Mehmonxona", e.mehmonxona);
     row("Maydoni", e.maydon && `${e.maydon} ${e.maydon_birlik === "sotix" ? "sotix" : "m²"}`);
     row("Yashash maydoni", e.umumiy_maydon && `${e.umumiy_maydon} m²`);
-    row("Eni × uzunasi", e.eni && e.uzunasi && `${e.eni} × ${e.uzunasi} m`);
+    row("Eni x uzunasi", e.eni && e.uzunasi && `${e.eni} x ${e.uzunasi} m`);
     row("Qavat", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
     if (!e.qavat) row("Qavatlar soni", e.qavatlar_soni);
     row("Remonti", e.remont);
-    if (e.sharoitlar?.length) L.push("", "✅ Sharoitlari: " + e.sharoitlar.join(", "));
-    if (e.atrofida?.length) L.push("📍 Atrofida: " + e.atrofida.join(", "));
-    L.push("", "📞 " + (e.telefon || ""), "Uy Taklif — ko'chmas mulk savdosi. Telegram: @uytaklif_bot");
+    const sh = e.sharoitlar || [];
+    const kom = sh.filter((t) => BASE.includes(t));
+    const rest = sh.filter((t) => !BASE.includes(t));
+    if (kom.length) L.push("", "Kommunikatsiya: " + kom.join(", "));
+    if (rest.length) L.push("", "Sharoitlari:", ...rest.map((t) => "- " + poolTxt(e, t)));
+    if (e.atrofida?.length) L.push("", "Atrofida: " + e.atrofida.join(", "));
+    L.push("", "Tel: " + (e.telefon || ""), "Uy Taklif — ko'chmas mulk savdosi. Telegram: @uytaklif_bot");
     let s = L.join("\n").trim();
     while (s.length < 40) s += "\nBatafsil ma'lumot uchun qo'ng'iroq qiling.";
     return s.slice(0, 9000);
+  }
+
+  // OLX ochiladigan ro'yxatidan tanlash (focus bilan ochiladi)
+  async function pickDrop(label, val) {
+    const d = $$('main [data-testid=dropdown]').find((x) => x.querySelector("label")?.textContent.trim() === label);
+    if (!d || !val) return false;
+    const inp = d.querySelector("input");
+    if (inp.value === val) return true;
+    document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    inp.blur(); await sleep(200); inp.focus();
+    let o = null;
+    for (let i = 0; i < 8 && !o; i++) {
+      await sleep(250);
+      o = $$("[role=option]").filter((x) => x.getClientRects().length).find((x) => x.textContent.trim() === val);
+    }
+    if (!o) return false;
+    for (const ev of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"])
+      o.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }));
+    await sleep(400); inp.blur();
+    return inp.value === val;
   }
 
   // ---------- Rasmlar ----------
@@ -163,15 +193,20 @@
   // ---------- Valyuta ----------
   async function setCurrency(v) {
     const want = String(v || "USD").toUpperCase() === "UZS" ? "сум" : "у.е.";
-    const trig = $('[data-cy=price-field] [data-testid=dropdown] [aria-haspopup]') || $('[data-cy=price-field] [data-testid=dropdown] input');
-    if (!trig) return false;
-    trig.click();
-    await sleep(500);
-    const opt = $$('[role=radio]').find((r) => r.textContent.trim() === want);
-    if (opt) opt.click();
-    await sleep(300);
-    document.body.click();
-    return !!opt;
+    const inp = $('[data-cy=price-field] [data-testid=dropdown] input');
+    if (!inp) return false;
+    if (inp.value === want) return true;
+    for (let k = 0; k < 3; k++) {
+      inp.blur(); await sleep(150);
+      inp.focus();
+      let opt = null;
+      for (let i = 0; i < 8 && !opt; i++) {
+        await sleep(250);
+        opt = $$('[role=radio]').find((r) => r.textContent.trim() === want);
+      }
+      if (opt) { opt.click(); await sleep(400); inp.blur(); if (inp.value === want) return true; }
+    }
+    return false;
   }
 
   // ---------- Asosiy to'ldirish ----------
@@ -190,7 +225,7 @@
 
     if (e.narx) {
       setVal($('[data-testid=price-input]'), e.narx) && log("✅ Narx: " + fmt(e.narx));
-      (await setCurrency(e.valyuta)) && log("✅ Valyuta");
+      log((await setCurrency(e.valyuta)) ? "✅ Valyuta" : "⚠️ Valyutani o'zing tanla (у.е. / сум)");
     } else {
       const neg = $$('[data-testid=parameters-field-widget] input[type=checkbox]')[0];
       if (neg && !neg.checked) neg.click();
@@ -226,8 +261,32 @@
     if (/bolalar/i.test(sh)) atLabels.push("Детская площадка");
     if (/parking/i.test(sh)) atLabels.push("Стоянка");
     tick("near_is", atLabels) && log("✅ Atrofida");
-    tick("comission", ["Нет"]);
-    clickChip("comission_no");
+    // Majburiy va qo'shimcha maydonlar
+    const has = (re) => (e.sharoitlar || []).some((t) => re.test(t));
+    const tk = turiKey(e.turi);
+    if (tk === "dacha" || tk === "hovli") (await pickDrop("Тип дома", tk === "dacha" ? "Дача" : "Дом")) && log("✅ Uy turi");
+    (await pickDrop("Электричество", has(/^svet/i) ? "Есть" : "Нет")) && log("✅ Elektr");
+    (await pickDrop("Газ", has(/^gaz/i) ? "Магистральный" : "Нет")) && log("✅ Gaz");
+    if (has(/^suv/i)) tick("water", ["В доме"]) && log("✅ Suv");
+    const mebel = has(/mebel/i);
+    const fb = $(`[data-testid^="parameters.furnished"][data-testid*="_${mebel ? "yes" : "no"}"]`);
+    if (fb && !/_active$/.test(fb.getAttribute("data-testid"))) fb.click();
+    fb && log(mebel ? "✅ Mebel: bor" : "✅ Mebel: yo'q");
+
+    const com = $('[data-testid^="parameters.comission_no"]');
+    if (com && !/_active$/.test(com.getAttribute("data-testid"))) com.click();
+
+    const ph = $('[data-testid=phone] input') || $('input[name=phone]');
+    if (ph && e.telefon && ph.value.replace(/\D/g, "").length < 12) {
+      ph.focus(); setVal(ph, e.telefon); await sleep(300); ph.blur();
+      log("✅ Telefon");
+    }
+
+    const ta = byName("total_area");
+    if (ta && !ta.value && e.maydon_birlik === "sotix" && e.maydon) {
+      setVal(ta, Number(e.maydon) * 100);
+      log(`ℹ️ «Общая площадь» = ${Number(e.maydon) * 100} m² (${e.maydon} sotix). Uy maydoni boshqacha bo'lsa o'zgartir`);
+    } else if (ta && !ta.value) log("⚠️ «Общая площадь» bo'sh — maydonni (m²) o'zing yoz");
 
     tick("location", ["В предгорьях"]) && log("✅ Joylashuv turi: В предгорьях");
 
@@ -253,6 +312,7 @@
     log("🟢 TAYYOR. Hammasini tekshir va «Опубликовать»ni O'ZING bos.");
     log("Joylangandan keyin OLX havolasini botdagi e'longa qo'yib qo'y.");
   }
+
 
   window.__uyTaklifFill = fill;
 

@@ -401,6 +401,7 @@
         <label class="f" id="floorField"><span>Qavat</span><input class="in" name="qavat" type="number" inputmode="numeric" placeholder="3"></label>
         <label class="f" id="floorsField"><span>Qavatlar soni</span><input class="in" name="qavatlar_soni" type="number" inputmode="numeric" placeholder="9"></label>
       </div>
+      <div class="f"><span>Kommunikatsiya</span><div class="tags" data-name="kommunikatsiya" data-set="sharoitlar" data-multi="1"></div></div>
       <div class="f"><span>Sharoitlari</span><div class="tags" data-name="sharoitlar" data-multi="1"></div></div>
       <div class="two" id="poolRow">
         <label class="f" id="poolOpen"><span>🏊🏻‍♂️ Ochiq basseyn o'lchami</span><input class="in" name="basseyn_ochiq" placeholder="6×12 m"></label>
@@ -447,17 +448,18 @@ const TAGS = {
 const MAX_PHOTOS = 20;
 const BASE = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
 const SHAROIT = {
-  Kvartira: [...BASE, "Parking", "Lift", "Qo'riqlash", "Bolalar maydonchasi"],
-  Hovli: [...BASE, "Qo'riqlash", "Bolalar maydonchasi"],
-  Dacha: [...BASE, "Parking", "Qo'riqlash", "Bolalar maydonchasi", "Manzara", "Ochiq basseyn", "Yopiq basseyn",
+  Kvartira: [...BASE, "Mebel", "Parking", "Lift", "Qo'riqlash", "Bolalar maydonchasi"],
+  Hovli: [...BASE, "Mebel", "Qo'riqlash", "Bolalar maydonchasi"],
+  Dacha: [...BASE, "Mebel", "Parking", "Qo'riqlash", "Bolalar maydonchasi", "Manzara", "Ochiq basseyn", "Yopiq basseyn",
     "Sauna: Turk", "Sauna: Fin", "Mangal / Barbeku", "PlayStation", "WiFi", "Bilyard", "Stol tennisi", "Karaoke",
     "Futbol uchun maydon", "Mini golf"],
   Yer: [...BASE, "Parking", "Bolalar maydonchasi"],
-  Noturar: [...BASE, "Parking", "Bolalar maydonchasi"],
+  Noturar: [...BASE, "Mebel", "Parking", "Bolalar maydonchasi"],
 };
 const BEDS = (t) => t === "Hovli" || t === "Dacha";
 const CONTACT = { phone: "+998909150606", telegram: "" }; // telegram: username, @ belgisisiz
 const EMO = {
+  "Mebel": "🛋",
   Kvartira: "🏢", Hovli: "🏠", Dacha: "🏡", Yer: "🌱", Noturar: "🏬",
   Gaz: "🔥", Svet: "💡", Suv: "💧", Kanalizatsiya: "🚰", Parking: "🅿️", Lift: "🛗", "Qo'riqlash": "🛡️", "Bolalar maydonchasi": "🛝",
   Manzara: "🏔", "Ochiq basseyn": "🏊🏻‍♂️", "Yopiq basseyn": "🏊🏻‍♂️", "Sauna: Turk": "🧖🏻", "Sauna: Fin": "🧖🏻",
@@ -722,6 +724,7 @@ async function loadList() {
 }
 
 /* ---------- E'lon sahifasi ---------- */
+const seqNo = (e) => [...items].sort((a, b) => a.id - b.id).findIndex((x) => x.id === e.id) + 1;
 let detailId = null;
 function openDetail(id) {
   const e = items.find((x) => x.id === id); if (!e) return;
@@ -733,7 +736,7 @@ function openDetail(id) {
     ["Yashash maydoni", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
     ["Eni", e.eni ? Number(e.eni) + " m" : ""], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""],
     ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + "-qavat" : e.qavat) : ""],
-    ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? em(e.remont) : ""], ["E'lon raqami", "#" + e.id],
+    ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? em(e.remont) : ""], ["E'lon raqami", "#" + seqNo(e)],
   ].filter(([, v]) => v);
   $("#vDetail").innerHTML = `
     <div class="gwrap">
@@ -748,7 +751,8 @@ function openDetail(id) {
     <div class="section"><h3>Ma'lumotlar</h3>
       ${rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${esc(v)}</span></div>`).join("")}
     </div>
-    ${(e.sharoitlar || []).length ? `<div class="section"><h3>Sharoitlari</h3><div class="vtags">${e.sharoitlar.map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.sharoitlar || []).some((t) => BASE.includes(t)) ? `<div class="section"><h3>Kommunikatsiya</h3><div class="vtags">${e.sharoitlar.filter((t) => BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.sharoitlar || []).some((t) => !BASE.includes(t)) ? `<div class="section"><h3>Sharoitlari</h3><div class="vtags">${e.sharoitlar.filter((t) => !BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
     ${(e.atrofida || []).length ? `<div class="section"><h3>Atrofida</h3><div class="vtags">${e.atrofida.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
     ${e.tavsif ? `<div class="section"><h3>Tavsif</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
     <div class="section">${e.telefon ? `<h3>Aloqa</h3><div class="row"><span>Telefon</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
@@ -829,14 +833,14 @@ let curType = "Kvartira";
 const picked = { sharoitlar: new Set(), remont: new Set(), atrofida: new Set() };
 function renderTags() {
   document.querySelectorAll("#form .tags").forEach((box) => {
-    const name = box.dataset.name;
-    const list = name === "sharoitlar" ? SHAROIT[curType] : TAGS[name];
-    box.innerHTML = list.map((t) => `<button type="button" class="${picked[name].has(t) ? "on" : ""}" data-v="${esc(t)}">${esc(em(t))}</button>`).join("");
+    const name = box.dataset.name, key = box.dataset.set || name;
+    const list = name === "kommunikatsiya" ? BASE : name === "sharoitlar" ? SHAROIT[curType].filter((t) => !BASE.includes(t)) : TAGS[name];
+    box.innerHTML = list.map((t) => `<button type="button" class="${picked[key].has(t) ? "on" : ""}" data-v="${esc(t)}">${esc(em(t))}</button>`).join("");
   });
 }
 document.querySelectorAll("#form .tags").forEach((box) => box.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
-  const name = box.dataset.name, v = b.dataset.v, set = picked[name];
+  const name = box.dataset.set || box.dataset.name, v = b.dataset.v, set = picked[name];
   if (set.has(v)) set.delete(v); else { if (box.dataset.multi !== "1") set.clear(); set.add(v); }
   haptic(); renderTags(); syncPool();
 }));
