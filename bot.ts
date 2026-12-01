@@ -12,7 +12,7 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -68,36 +68,105 @@ async function notifyAdmins(html: string) {
   }
 }
 
-const clientKeyboard = {
-  keyboard: [[{ text: "🏠 Sotuvdagi uylar", web_app: { url: MINI_URL } }], [{ text: "📞 Bog'lanish" }]],
-  resize_keyboard: true,
+// ---------- Til (UZ / RU) ----------
+type Lang = "uz" | "ru";
+const TXT = {
+  uz: {
+    homes: "🏠 Sotuvdagi uylar", contact: "📞 Bog'lanish", lang: "🌐 Tilni o'zgartirish", back: "⬅️ Orqaga",
+    sendPhone: "📞 Raqamni yuborish", askPhone: "Raqamingizni yuboring, operatorimiz o'zi qo'ng'iroq qiladi 👇",
+    thanks: "✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.",
+    welcome: "Assalomu alaykum! 🏡 Uy Taklif botiga xush kelibsiz.\nSotuvdagi uy-joylarni ko'rish uchun pastdagi tugmani bosing 👇",
+    open: "🏠 Uylarni ko'rish", orMenu: "Yoki menyudan tanlang:", menuBtn: "🏠 Uylar",
+    interest: (n: number) => `✅ E'lon #${n} bo'yicha so'rovingiz qabul qilindi!\nTezroq bog'lanishimiz uchun raqamingizni yuboring 👇`,
+  },
+  ru: {
+    homes: "🏠 Дома в продаже", contact: "📞 Связаться", lang: "🌐 Сменить язык", back: "⬅️ Назад",
+    sendPhone: "📞 Отправить номер", askPhone: "Отправьте свой номер — оператор сам вам перезвонит 👇",
+    thanks: "✅ Спасибо! Наш оператор скоро свяжется с вами.",
+    welcome: "Здравствуйте! 🏡 Добро пожаловать в бот Uy Taklif.\nЧтобы посмотреть недвижимость в продаже, нажмите кнопку ниже 👇",
+    open: "🏠 Смотреть дома", orMenu: "Или выберите в меню:", menuBtn: "🏠 Дома",
+    interest: (n: number) => `✅ Ваша заявка по объявлению #${n} принята!\nОтправьте свой номер, чтобы мы быстрее связались с вами 👇`,
+  },
 };
-const adminKeyboard = {
+const miniUrl = (l: Lang, extra = "") => MINI_URL + "?lang=" + l + extra;
+async function getLang(id: number): Promise<Lang | null> {
+  const { data } = await db.from("bot_foydalanuvchilar").select("til").eq("tg_id", id).maybeSingle();
+  return data?.til === "ru" ? "ru" : data?.til === "uz" ? "uz" : null;
+}
+async function setLang(id: number, til: Lang) {
+  await db.from("bot_foydalanuvchilar").upsert({ tg_id: id, til });
+}
+const langPicker = {
+  inline_keyboard: [[{ text: "🇺🇿 O'zbekcha", callback_data: "lang:uz" }, { text: "🇷🇺 Русский", callback_data: "lang:ru" }]],
+};
+const clientKeyboard = (l: Lang) => ({
+  keyboard: [[{ text: TXT[l].homes, web_app: { url: miniUrl(l) } }], [{ text: TXT[l].contact }, { text: TXT[l].lang }]],
+  resize_keyboard: true,
+});
+const adminKeyboard = (l: Lang) => ({
   keyboard: [
     [{ text: "⚙️ Admin panel", web_app: { url: MINI_URL + "?mode=admin" } }],
-    [{ text: "🏠 Sotuvdagi uylar", web_app: { url: MINI_URL } }],
+    [{ text: TXT[l].homes, web_app: { url: miniUrl(l) } }],
+    [{ text: TXT[l].lang }],
   ],
   resize_keyboard: true,
-};
-const contactKeyboard = {
-  keyboard: [[{ text: "📞 Raqamni yuborish", request_contact: true }], [{ text: "⬅️ Orqaga" }]],
+});
+const contactKeyboard = (l: Lang) => ({
+  keyboard: [[{ text: TXT[l].sendPhone, request_contact: true }], [{ text: TXT[l].back }]],
   resize_keyboard: true,
   one_time_keyboard: true,
-};
+});
+const isTxt = (text: string, key: "contact" | "lang" | "back") => text === TXT.uz[key] || text === TXT.ru[key];
+
+async function welcome(chat: number, from: number, l: Lang) {
+  await tg("setChatMenuButton", { chat_id: chat, menu_button: { type: "web_app", text: TXT[l].menuBtn, web_app: { url: miniUrl(l) } } });
+  if (isAdmin(from)) {
+    return tg("sendMessage", {
+      chat_id: chat,
+      text: "👨‍💼 Admin panel.\nE'lon qo'shish va boshqarish uchun pastdagi ⚙️ Admin panel tugmasini bosing.",
+      reply_markup: adminKeyboard(l),
+    });
+  }
+  await tg("sendMessage", {
+    chat_id: chat,
+    text: TXT[l].welcome,
+    reply_markup: { inline_keyboard: [[{ text: TXT[l].open, web_app: { url: miniUrl(l) } }]] },
+  });
+  return tg("sendMessage", { chat_id: chat, text: TXT[l].orMenu, reply_markup: clientKeyboard(l) });
+}
 
 // ---------- Bot xabarlari ----------
 async function handle(u: any) {
+  const cq = u.callback_query;
+  if (cq) {
+    const d = String(cq.data ?? "");
+    if (d === "lang:uz" || d === "lang:ru") {
+      const l = d.slice(5) as Lang;
+      await setLang(cq.from.id, l);
+      await tg("answerCallbackQuery", { callback_query_id: cq.id, text: l === "ru" ? "Русский ✅" : "O'zbekcha ✅" });
+      if (cq.message) await tg("deleteMessage", { chat_id: cq.message.chat.id, message_id: cq.message.message_id }).catch(() => {});
+      return welcome(cq.message?.chat.id ?? cq.from.id, cq.from.id, l);
+    }
+    return tg("answerCallbackQuery", { callback_query_id: cq.id });
+  }
+
   const m = u.message;
   if (!m) return;
   const chat = m.chat.id;
   const from = m.from?.id;
   const text: string = m.text ?? "";
   const admin = isAdmin(from);
-  const menu = admin ? adminKeyboard : clientKeyboard;
 
   if (text === "/id") {
     return tg("sendMessage", { chat_id: chat, text: "Sizning Telegram ID: " + from });
   }
+
+  const saved = await getLang(from);
+  if (!saved || isTxt(text, "lang") || text === "/lang") {
+    return tg("sendMessage", { chat_id: chat, text: "Tilni tanlang / Выберите язык 👇", reply_markup: langPicker });
+  }
+  const l: Lang = saved;
+  const menu = admin ? adminKeyboard(l) : clientKeyboard(l);
 
   if (m.contact) {
     const phone = m.contact.phone_number;
@@ -106,37 +175,16 @@ async function handle(u: any) {
       await db.from("qiziqishlar").update({ mijoz_tel: phone }).eq("mijoz_tg_id", from).is("mijoz_tel", null);
     }
     await notifyAdmins(
-      `📞 <b>Mijoz raqamini yubordi</b>\n👤 <a href="tg://user?id=${from}">${esc(name)}</a>${m.from.username ? " @" + esc(m.from.username) : ""}\n☎️ ${esc(phone)}`,
+      `📞 <b>Mijoz raqamini yubordi</b>${l === "ru" ? " 🇷🇺" : ""}\n👤 <a href="tg://user?id=${from}">${esc(name)}</a>${m.from.username ? " @" + esc(m.from.username) : ""}\n☎️ ${esc(phone)}`,
     );
-    return tg("sendMessage", {
-      chat_id: chat,
-      text: "✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.",
-      reply_markup: menu,
-    });
+    return tg("sendMessage", { chat_id: chat, text: TXT[l].thanks, reply_markup: menu });
   }
 
-  if (text === "📞 Bog'lanish") {
-    return tg("sendMessage", {
-      chat_id: chat,
-      text: "Raqamingizni yuboring, operatorimiz o'zi qo'ng'iroq qiladi 👇",
-      reply_markup: contactKeyboard,
-    });
+  if (isTxt(text, "contact")) {
+    return tg("sendMessage", { chat_id: chat, text: TXT[l].askPhone, reply_markup: contactKeyboard(l) });
   }
 
-  if (admin) {
-    return tg("sendMessage", {
-      chat_id: chat,
-      text: "👨‍💼 Admin panel.\nE'lon qo'shish va boshqarish uchun pastdagi ⚙️ Admin panel tugmasini bosing.",
-      reply_markup: adminKeyboard,
-    });
-  }
-
-  await tg("sendMessage", {
-    chat_id: chat,
-    text: "Assalomu alaykum! 🏡 Uy Taklif botiga xush kelibsiz.\nSotuvdagi uy-joylarni ko'rish uchun pastdagi tugmani bosing 👇",
-    reply_markup: { inline_keyboard: [[{ text: "🏠 Uylarni ko'rish", web_app: { url: MINI_URL } }]] },
-  });
-  return tg("sendMessage", { chat_id: chat, text: "Yoki menyudan tanlang:", reply_markup: clientKeyboard });
+  return welcome(chat, from, l);
 }
 
 // ---------- Mini App API ----------
@@ -187,11 +235,10 @@ async function api(req: Request, name: string) {
         `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n` + (e.telefon ? `☎️ E'londagi raqam: ${esc(e.telefon)}\n` : "") +
         `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
     );
-    if (!body.quiet) await tg("sendMessage", {
-      chat_id: user.id,
-      text: `✅ E'lon #${e.id} bo'yicha so'rovingiz qabul qilindi!\nTezroq bog'lanishimiz uchun raqamingizni yuboring 👇`,
-      reply_markup: contactKeyboard,
-    });
+    if (!body.quiet) {
+      const l: Lang = (await getLang(user.id)) ?? (body.lang === "ru" ? "ru" : "uz");
+      await tg("sendMessage", { chat_id: user.id, text: TXT[l].interest(e.id), reply_markup: contactKeyboard(l) });
+    }
     return json({ ok: true });
   }
 
@@ -254,6 +301,8 @@ async function api(req: Request, name: string) {
       remont: str(form.get("remont")),
       atrofida: arr(form.get("atrofida")),
       isitish: arr(form.get("isitish")),
+      nomi: str(form.get("nomi")),
+      platformalar: arr(form.get("platformalar")),
       rasmlar: urls,
     };
     if (name === "create") {

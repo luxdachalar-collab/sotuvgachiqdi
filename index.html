@@ -162,6 +162,10 @@
   .logo .uy { color: #fff; }
   .logo .tk { background: linear-gradient(180deg, #33B6FF, #079EFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { font-size: 15px; color: #E4EEF8; margin-top: 6px; }
+  .langbtn { position: absolute; right: 12px; bottom: 12px; border: 1px solid var(--sep); background: rgba(16,30,45,.85);
+    color: #fff; font-weight: 700; font-size: 13px; padding: 6px 11px; border-radius: 12px; backdrop-filter: blur(6px); }
+  .card .nm, .section .nm { font-weight: 700; font-size: 14px; color: #CFE6FF; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mine .plats { font-size: 12px; color: var(--hint); margin-top: 2px; }
   .adminbtn { position: absolute; right: 12px; top: 16px; border: 1px solid var(--sep); background: rgba(16,30,45,.85);
     color: #fff; font-weight: 700; padding: 9px 14px; border-radius: 14px; backdrop-filter: blur(6px); }
   .cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 0; margin-top: -2px; }
@@ -319,6 +323,7 @@
       <div class="sub">Ko'chmas mulk savdosi</div>
     </div>
     <button id="adminBtn" class="adminbtn hidden">⚙️ Admin</button>
+    <button id="langBtn" class="langbtn" type="button"></button>
   </div>
   <div id="catalogFilters">
     <div class="cats" id="typeChips"></div>
@@ -371,10 +376,11 @@
       <div class="f"><span>Rasmlar (1–20 ta) *</span>
         <div class="photos" id="photos"><label class="add" for="file">＋</label></div>
         <input id="file" type="file" accept="image/*" multiple class="hidden">
-        <div class="note">Birinchi rasm asosiy (muqova) bo'ladi.</div>
+        <div class="note">Birinchi rasm muqova bo'ladi. Muqova qilish uchun rasmning o'zini bosing.</div>
       </div>
 
       <div class="f"><span>Turi *</span><div class="seg" id="segType"></div></div>
+      <label class="f"><span>E'lon nomi</span><input class="in" name="nomi" maxlength="60" placeholder="Masalan: Chorvoq Villa"></label>
 
       <label class="f"><span>Hudud *</span><select class="in" name="hudud" id="hudud" required></select></label>
       <div class="two">
@@ -415,6 +421,8 @@
       <div class="f"><span>Atrofida</span><div class="tags" data-name="atrofida" data-multi="1"></div></div>
       <label class="f"><span>Tavsif</span><textarea class="in" name="tavsif" placeholder="Ta'mir, hujjatlar, jihozlar, qulayliklar…"></textarea></label>
       <label class="f"><span>📞 Telefon raqam (e'londa hammaga ko'rinadi)</span><input class="in" name="telefon" type="tel" placeholder="+998 90 123 45 67"></label>
+      <div class="f"><span>Qayerga joylansin</span><div class="tags" data-name="platformalar" data-multi="1"></div>
+        <div class="note">Telegram botda har doim chiqadi. OLX — yordamchi robot paneli orqali. Instagram va Facebook ulanganidan keyin avtomatik chiqadi.</div></div>
       <button type="submit" class="fallback-btn" id="submitFallback">E'lonni joylash</button>
     </form>
 
@@ -441,6 +449,61 @@ const tg = window.Telegram?.WebApp;
 const initData = tg?.initData || "";
 const inTelegram = !!initData;
 const params = new URLSearchParams(location.search);
+/* ---------- Til: UZ / RU ---------- */
+const LANG = (() => {
+  if (params.get("mode") === "admin") return "uz";
+  let l = params.get("lang");
+  if (l === "uz" || l === "ru") { try { localStorage.setItem("lang", l); } catch (_) { /* */ } return l; }
+  try { l = localStorage.getItem("lang"); } catch (_) { /* */ }
+  if (l === "uz" || l === "ru") return l;
+  return (tg?.initDataUnsafe?.user?.language_code || "").startsWith("ru") ? "ru" : "uz";
+})();
+const RU = {
+  // turlar va hududlar
+  Kvartira: "Квартира", Hovli: "Дом", Dacha: "Дача", Yer: "Участок", Noturar: "Коммерция",
+  "Bo'stonliq tumani": "Бостанлыкский район", "Xo'jakent": "Ходжикент", Humson: "Хумсан", Chorvoq: "Чарвак", Beshtut: "Бештут",
+  Qoronqul: "Каранкуль", "G'azalkent": "Газалкент", Yusufxona: "Юсуфхона", Sijjak: "Сиджак",
+  // sharoitlar
+  Gaz: "Газ", Svet: "Свет", Suv: "Вода", Kanalizatsiya: "Канализация", Mebel: "Мебель", Parking: "Парковка", Lift: "Лифт",
+  "Qo'riqlash": "Охрана", "Bolalar maydonchasi": "Детская площадка", Manzara: "Красивый вид", "Ochiq basseyn": "Открытый бассейн",
+  "Yopiq basseyn": "Крытый бассейн", "Sauna: Turk": "Сауна: хаммам", "Sauna: Fin": "Сауна: финская", "Mangal / Barbeku": "Мангал / барбекю",
+  Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке", "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф",
+  "Ko'mir kotel": "Угольный котёл", "Teplovoy nasos": "Тепловой насос", "Moyli kotel": "Жидкотопливный котёл",
+  "Karobka holatda": "Коробка", "O'rta remont": "Средний ремонт", "Yevro remont": "Евроремонт",
+  Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин",
+  // interfeys
+  "Ko'chmas mulk savdosi": "Продажа недвижимости", Hudud: "Район", Xonalar: "Комнаты", "1 xona": "1 комната", "2 xona": "2 комнаты",
+  "3 xona": "3 комнаты", "4+ xona": "4+ комнат", Maydon: "Площадь", "4 sotixgacha": "до 4 соток", "4–6 sotix": "4–6 соток",
+  "6–10 sotix": "6–10 соток", "10–20 sotix": "10–20 соток", "20+ sotix": "20+ соток", "Narx, $": "Цена, $", "30 000 gacha": "до 30 000",
+  "30–50 ming": "30–50 тыс.", "50–80 ming": "50–80 тыс.", "80–120 ming": "80–120 тыс.", "120–200 ming": "120–200 тыс.",
+  "♡ Saqlangan e'lonlar": "♡ Избранное", "Yangilari avval": "Сначала новые", "Arzonroq avval": "Сначала дешевле",
+  "Qimmatroq avval": "Сначала дороже", "Yuklanmoqda…": "Загрузка…", "📞 Biz bilan bog'lanish": "📞 Связаться с нами",
+  "Savolingiz bormi yoki uy tanlashda yordam kerakmi? Bizga yozing yoki qo'ng'iroq qiling.": "Есть вопросы или нужна помощь с выбором? Напишите или позвоните нам.",
+  "Qo'ng'iroq qilish": "Позвонить", "Telegram orqali yozish": "Написать в Telegram", "Raqamimni qoldiraman": "Оставить свой номер",
+  "Operatorimiz o'zi qo'ng'iroq qiladi": "Оператор сам вам перезвонит", "Bosh sahifa": "Главная", "Bog'lanish": "Связь",
+  "Saqlanganlar": "Избранное", "Kattalashtirish uchun 2 marta bosing": "Нажмите дважды для увеличения",
+  Turi: "Тип", Manzil: "Адрес", "Mo'ljal": "Ориентир", Yotoqxonalar: "Спальни", Mehmonxona: "Гостиная", "Yashash maydoni": "Жилая площадь",
+  Eni: "Ширина", Uzunasi: "Длина", Qavat: "Этаж", "Qavatlar soni": "Этажность", Remonti: "Ремонт", "E'lon raqami": "Номер объявления",
+  "Ma'lumotlar": "Информация", Kommunikatsiya: "Коммуникации", Sharoitlari: "Удобства", "Isitish tizimi": "Отопление",
+  Atrofida: "Рядом", Tavsif: "Описание", Aloqa: "Контакты", Telefon: "Телефон", Saqlangan: "В избранном", "Saqlab qo'yish": "В избранное",
+  "📞 Qiziqaman": "📞 Интересует", "Narx kelishiladi": "Цена договорная",
+  "Iltimos, botda 📞 Bog'lanish tugmasini bosing.": "Пожалуйста, нажмите в боте кнопку 📞 Связаться.",
+  "✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.": "✅ Спасибо! Наш оператор скоро свяжется с вами.",
+  "Iltimos, e'lonni Telegram bot orqali oching.": "Пожалуйста, откройте объявление через Telegram-бот.",
+  "✅ So'rovingiz qabul qilindi!\nBot chatiga raqamingizni yuboring — operatorimiz tez orada bog'lanadi.": "✅ Заявка принята!\nОтправьте свой номер в чат бота — оператор скоро свяжется с вами.",
+  Xatolik: "Ошибка",
+};
+const t = (x) => (LANG === "ru" && RU[x] != null ? RU[x] : x);
+function translateStatic() {
+  if (LANG !== "ru") return;
+  document.documentElement.lang = "ru";
+  for (const root of ["#hdr", "#vCatalog", "#vContact", "#bnav", "#viewer"]) {
+    const el = document.querySelector(root); if (!el) continue;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach((n) => { const k = n.nodeValue.trim(); if (k && RU[k] != null) n.nodeValue = n.nodeValue.replace(k, RU[k]); });
+  }
+}
 
 const TYPES = ["Kvartira", "Hovli", "Dacha", "Yer", "Noturar"];
 const LAND = (t) => t === "Hovli" || t === "Yer" || t === "Dacha";
@@ -449,6 +512,7 @@ const TAGS = {
   isitish: ["Gaz", "Svet", "Ko'mir kotel", "Teplovoy nasos", "Moyli kotel"],
   remont: ["Karobka holatda", "O'rta remont", "Yevro remont"],
   atrofida: ["Maktab", "Bog'cha", "Magazin"],
+  platformalar: ["OLX", "Instagram", "Facebook"],
 };
 const MAX_PHOTOS = 20;
 const BASE = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
@@ -473,6 +537,7 @@ const EMO = {
   "Ko'mir kotel": "🪨", "Teplovoy nasos": "🌡️", "Moyli kotel": "🛢️",
   "Karobka holatda": "🧱", "O'rta remont": "🛠️", "Yevro remont": "✨",
   Maktab: "🏫", "Bog'cha": "🧸", Magazin: "🛒",
+  OLX: "🟢", Instagram: "📸", Facebook: "📘",
 };
 const ICONS = {
   Kvartira: '<svg viewBox="0 0 32 32"><rect x="7" y="3" width="18" height="27" rx="1.5" fill="#E9EFF6"/><rect x="7" y="3" width="18" height="3" fill="#C9D4E1"/>' +
@@ -491,19 +556,26 @@ const ICONS = {
     '<rect x="7" y="18" width="10" height="7" rx=".8" fill="#5CB8F2"/><rect x="19.5" y="18" width="5.5" height="11" rx=".8" fill="#2C8CF4"/></svg>',
 };
 const icon = (t) => ICONS[t] || "";
-const em = (t) => (EMO[t] ? EMO[t] + " " : "") + t;
+const em = (x) => (EMO[x] ? EMO[x] + " " : "") + t(x);
+const emA = (x) => (EMO[x] ? EMO[x] + " " : "") + x;
 const REGIONS = {
   "Bo'stonliq tumani": ["Xo'jakent", "Humson", "Chorvoq", "Beshtut", "Qoronqul", "G'azalkent", "Yusufxona", "Sijjak"],
 };
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const money = (n, cur) => n == null ? "Narx kelishiladi" :
-  (cur === "UZS" ? Number(n).toLocaleString("en-US").replace(/,/g, " ") + " so'm" : "$ " + Number(n).toLocaleString("en-US").replace(/,/g, " "));
-const area = (e) => e.maydon ? `${Number(e.maydon)} ${e.maydon_birlik === "sotix" ? "sotix" : "m²"}` : "";
+const money = (n, cur) => n == null ? t("Narx kelishiladi") :
+  (cur === "UZS" ? Number(n).toLocaleString("en-US").replace(/,/g, " ") + (LANG === "ru" ? " сум" : " so'm") : "$ " + Number(n).toLocaleString("en-US").replace(/,/g, " "));
+const area = (e) => e.maydon ? `${Number(e.maydon)} ${e.maydon_birlik === "sotix" ? (LANG === "ru" ? "сот." : "sotix") : "m²"}` : "";
 const isNum = (v) => /^\d+$/.test(String(v ?? "").trim());
 const floorTxt = (e) => {
   const q = e.qavat, n = e.qavatlar_soni;
+  if (LANG === "ru") {
+    if (q && n && isNum(q)) return `${q}/${n} этаж`;
+    if (q) return isNum(q) ? `${q} этаж` : String(q);
+    if (n) return `${n}-этажный`;
+    return "";
+  }
   if (q && n && isNum(q)) return `${q}/${n} qavat`;
   if (q) return isNum(q) ? `${q}-qavat` : String(q);
   if (n) return `${n} qavatli`;
@@ -560,9 +632,10 @@ let navMode = "home";
 let isAdmin = false;
 
 function regionOptions(selectEl, allLabel) {
-  let html = allLabel ? `<option value="">${allLabel}</option>` : `<option value="" disabled selected>Tanlang…</option>`;
+  const tr = allLabel ? t : (x) => x; // admin formasi doim o'zbekcha
+  let html = allLabel ? `<option value="">${tr(allLabel)}</option>` : `<option value="" disabled selected>Tanlang…</option>`;
   for (const [g, list] of Object.entries(REGIONS)) {
-    html += `<optgroup label="${esc(g)}">` + list.map((r) => `<option>${esc(r)}</option>`).join("") + `</optgroup>`;
+    html += `<optgroup label="${esc(tr(g))}">` + list.map((r) => `<option value="${esc(r)}">${esc(tr(r))}</option>`).join("") + `</optgroup>`;
   }
   selectEl.innerHTML = html;
 }
@@ -572,8 +645,8 @@ function renderChips() {
   const fav = filter.type === "__fav";
   $("#catalogFilters").classList.toggle("hidden", fav || currentView !== "catalog");
   $("#savedTitle").classList.toggle("hidden", !fav || currentView !== "catalog");
-  $("#typeChips").innerHTML = TYPES.map((t) =>
-    `<button class="${filter.type === t ? "on" : ""}" data-t="${t}"><span class="ic">${icon(t)}</span><span class="lb">${t}</span></button>`).join("");
+  $("#typeChips").innerHTML = TYPES.map((x) =>
+    `<button class="${filter.type === x ? "on" : ""}" data-t="${x}"><span class="ic">${icon(x)}</span><span class="lb">${esc(t(x))}</span></button>`).join("");
   $("#favCount").textContent = favs.size;
   $("#favCount").classList.toggle("hidden", !favs.size);
   document.querySelectorAll("#bnav button").forEach((b) => b.classList.toggle("on", b.dataset.nav === navMode));
@@ -619,9 +692,9 @@ $("#cTg").addEventListener("click", (e) => {
   if (tg?.openTelegramLink) tg.openTelegramLink(url); else window.open(url, "_blank");
 });
 $("#cLeave").addEventListener("click", () => {
-  if (!tg?.requestContact) return alertMsg("Iltimos, botda 📞 Bog'lanish tugmasini bosing.");
+  if (!tg?.requestContact) return alertMsg(t("Iltimos, botda 📞 Bog'lanish tugmasini bosing."));
   tg.requestContact((ok) => {
-    if (ok) { tg.HapticFeedback?.notificationOccurred?.("success"); alertMsg("✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi."); }
+    if (ok) { tg.HapticFeedback?.notificationOccurred?.("success"); alertMsg(t("✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.")); }
   });
 });
 function renderFilters() {
@@ -664,7 +737,7 @@ function filtered() {
     if (filter.area && !inRange(e.maydon, filter.area)) return false;
     if (filter.price && (e.valyuta === "UZS" || !inRange(e.narx, filter.price))) return false;
     if (filter.q) {
-      const hay = [e.id, e.turi, e.hudud, e.manzil, e.moljal, e.tavsif, e.remont, ...(e.sharoitlar || []), ...(e.atrofida || [])]
+      const hay = [e.id, e.nomi, e.turi, e.hudud, e.manzil, e.moljal, e.tavsif, e.remont, ...(e.sharoitlar || []), ...(e.atrofida || [])]
         .join(" ").toLowerCase();
       if (!filter.q.split(/\s+/).every((w) => hay.includes(w.replace(/^#/, "")))) return false;
     }
@@ -677,43 +750,53 @@ function filtered() {
 }
 
 const rooms = (e) => {
-  const t = String(e.turi || "").toLowerCase();
-  if (e.yotoqxona) return `${e.yotoqxona} yotoqxonali ${t}`;
-  if (e.xonalar) return `${e.xonalar} xonali ${t}`;
+  if (LANG === "ru") {
+    const tp = t(e.turi);
+    if (e.yotoqxona) return `${tp}, ${e.yotoqxona} ${Number(e.yotoqxona) < 5 ? "спальни" : "спален"}`;
+    if (e.xonalar) return `${e.xonalar}-комн. ${tp.toLowerCase()}`;
+    return tp;
+  }
+  const tp = String(e.turi || "").toLowerCase();
+  if (e.yotoqxona) return `${e.yotoqxona} yotoqxonali ${tp}`;
+  if (e.xonalar) return `${e.xonalar} xonali ${tp}`;
   return e.turi;
 };
 const line1 = (e) => [rooms(e), area(e), e.umumiy_maydon ? `${Number(e.umumiy_maydon)} m²` : ""].filter(Boolean).join(", ");
 const line2 = (e) => {
   const size = e.eni && e.uzunasi ? `${Number(e.eni)}×${Number(e.uzunasi)} m` : "";
-  return [floorTxt(e), size, e.remont].filter(Boolean).join(", ");
+  return [floorTxt(e), size, e.remont ? t(e.remont) : ""].filter(Boolean).join(", ");
 };
 const tagTxt = (e, t) => em(t) + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") +
   (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
 function renderList() {
   const list = filtered();
-  $("#count").textContent = items.length ? `${list.length} ta e'lon` : "";
+  const RUS = LANG === "ru";
+  $("#count").textContent = items.length ? (RUS ? `Объявлений: ${list.length}` : `${list.length} ta e'lon`) : "";
   if (!items.length) {
-    $("#list").innerHTML = `<div class="empty"><b>🏡</b>Hozircha sotuvda e'lonlar yo'q.<br>Tez orada qo'shiladi!</div>`;
+    $("#list").innerHTML = RUS ? `<div class="empty"><b>🏡</b>Пока нет объявлений о продаже.<br>Скоро появятся!</div>`
+      : `<div class="empty"><b>🏡</b>Hozircha sotuvda e'lonlar yo'q.<br>Tez orada qo'shiladi!</div>`;
     return;
   }
   if (!list.length) {
     $("#list").innerHTML = filter.type === "__fav"
-      ? `<div class="empty"><b>♡</b>Hali saqlangan e'lon yo'q.<br>E'londagi yurakcha tugmasini bosib saqlang.</div>`
-      : `<div class="empty"><b>🔍</b>Bu qidiruv bo'yicha e'lon topilmadi.</div>`;
+      ? (RUS ? `<div class="empty"><b>♡</b>В избранном пока пусто.<br>Нажмите на сердечко в объявлении, чтобы сохранить.</div>`
+        : `<div class="empty"><b>♡</b>Hali saqlangan e'lon yo'q.<br>E'londagi yurakcha tugmasini bosib saqlang.</div>`)
+      : (RUS ? `<div class="empty"><b>🔍</b>По этому запросу ничего не найдено.</div>` : `<div class="empty"><b>🔍</b>Bu qidiruv bo'yicha e'lon topilmadi.</div>`);
     return;
   }
   $("#list").innerHTML = list.map((e) => `
     <div class="card" data-id="${e.id}">
       <div class="ph" style="background-image:url('${esc((e.rasmlar || [])[0] || "")}')">
-        <span class="badge"><i class="bi">${icon(e.turi)}</i>${esc(e.turi)}</span>
+        <span class="badge"><i class="bi">${icon(e.turi)}</i>${esc(t(e.turi))}</span>
         ${(e.rasmlar || []).length ? `<span class="nph">📷 1 / ${e.rasmlar.length}</span>` : ""}
         <button class="cheart heart ${favs.has(e.id) ? "on" : ""}" data-fav="${e.id}" aria-label="Saqlash">${HEART}</button>
       </div>
       <div class="body">
+        ${e.nomi ? `<div class="nm">${esc(e.nomi)}</div>` : ""}
         <div class="price">${money(e.narx, e.valyuta)}</div>
         <div class="ln">${esc(line1(e))}</div>
         ${line2(e) ? `<div class="ln">${esc(line2(e))}</div>` : ""}
-        <div class="place">📍 ${esc(e.hudud || "")}${e.manzil ? ", " + esc(e.manzil) : ""}</div>
+        <div class="place">📍 ${esc(t(e.hudud || ""))}${e.manzil ? ", " + esc(e.manzil) : ""}</div>
         ${(e.sharoitlar || []).length ? `<div class="chips2">${e.sharoitlar.slice(0, 2).map((t) => `<span>${esc(em(t))}</span>`).join("")}${e.sharoitlar.length > 2 ? `<span class="more">+${e.sharoitlar.length - 2}</span>` : ""}</div>` : ""}
       </div>
     </div>`).join("");
@@ -733,7 +816,8 @@ async function loadList() {
     items = d.items || [];
     if (Array.isArray(d.items)) { listLoaded = true; pruneFavs(); renderChips(); }
   } catch (e) {
-    $("#list").innerHTML = `<div class="empty"><b>⚠️</b>Internet bilan muammo. Qayta urinib ko'ring.</div>`;
+    $("#list").innerHTML = LANG === "ru" ? `<div class="empty"><b>⚠️</b>Проблема с интернетом. Попробуйте ещё раз.</div>`
+      : `<div class="empty"><b>⚠️</b>Internet bilan muammo. Qayta urinib ko'ring.</div>`;
     return;
   }
   renderList();
@@ -747,11 +831,11 @@ function openDetail(id) {
   detailId = id;
   const photos = e.rasmlar || [];
   const rows = [
-    ["Turi", e.turi], ["Hudud", e.hudud], ["Manzil", e.manzil], ["Mo'ljal", e.moljal], ["Xonalar", e.xonalar],
+    ["Turi", t(e.turi)], ["Hudud", t(e.hudud)], ["Manzil", e.manzil], ["Mo'ljal", e.moljal], ["Xonalar", e.xonalar],
     ["Yotoqxonalar", e.yotoqxona], ["Mehmonxona", e.mehmonxona],
     ["Yashash maydoni", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
     ["Eni", e.eni ? Number(e.eni) + " m" : ""], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""],
-    ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + "-qavat" : e.qavat) : ""],
+    ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + (LANG === "ru" ? "" : "-qavat") : e.qavat) : ""],
     ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? em(e.remont) : ""], ["E'lon raqami", "#" + seqNo(e)],
   ].filter(([, v]) => v);
   $("#vDetail").innerHTML = `
@@ -760,21 +844,22 @@ function openDetail(id) {
       ${photos.length > 1 ? `<span class="gcount" id="gcount">1 / ${photos.length}</span>` : ""}
     </div>
     <div class="section">
+      ${e.nomi ? `<div class="nm">${esc(e.nomi)}</div>` : ""}
       <div class="price">${money(e.narx, e.valyuta)}</div>
       <div class="specs">${esc([line1(e), line2(e)].filter(Boolean).join(" · "))}</div>
-      <div class="place">📍 ${esc(e.hudud || "")}${e.manzil ? ", " + esc(e.manzil) : ""}</div>
+      <div class="place">📍 ${esc(t(e.hudud || ""))}${e.manzil ? ", " + esc(e.manzil) : ""}</div>
     </div>
-    <div class="section"><h3>Ma'lumotlar</h3>
-      ${rows.map(([k, v]) => `<div class="row"><span>${k}</span><span>${esc(v)}</span></div>`).join("")}
+    <div class="section"><h3>${t("Ma'lumotlar")}</h3>
+      ${rows.map(([k, v]) => `<div class="row"><span>${t(k)}</span><span>${esc(v)}</span></div>`).join("")}
     </div>
-    ${(e.sharoitlar || []).some((t) => BASE.includes(t)) ? `<div class="section"><h3>Kommunikatsiya</h3><div class="vtags">${e.sharoitlar.filter((t) => BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.sharoitlar || []).some((t) => !BASE.includes(t)) ? `<div class="section"><h3>Sharoitlari</h3><div class="vtags">${e.sharoitlar.filter((t) => !BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.isitish || []).length ? `<div class="section"><h3>Isitish tizimi</h3><div class="vtags">${e.isitish.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.atrofida || []).length ? `<div class="section"><h3>Atrofida</h3><div class="vtags">${e.atrofida.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
-    ${e.tavsif ? `<div class="section"><h3>Tavsif</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
-    <div class="section">${e.telefon ? `<h3>Aloqa</h3><div class="row"><span>Telefon</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
-      <button class="favbtn heart ${favs.has(e.id) ? "on" : ""}" id="favBtn">${HEART}<span>${favs.has(e.id) ? "Saqlangan" : "Saqlab qo'yish"}</span></button></div>
-    ${inTelegram ? "" : `<button class="fallback-btn" id="intFallback">📞 Qiziqaman</button>`}
+    ${(e.sharoitlar || []).some((t) => BASE.includes(t)) ? `<div class="section"><h3>${t("Kommunikatsiya")}</h3><div class="vtags">${e.sharoitlar.filter((t) => BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.sharoitlar || []).some((t) => !BASE.includes(t)) ? `<div class="section"><h3>${t("Sharoitlari")}</h3><div class="vtags">${e.sharoitlar.filter((t) => !BASE.includes(t)).map((t) => `<span>${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.isitish || []).length ? `<div class="section"><h3>${t("Isitish tizimi")}</h3><div class="vtags">${e.isitish.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
+    ${(e.atrofida || []).length ? `<div class="section"><h3>${t("Atrofida")}</h3><div class="vtags">${e.atrofida.map((t) => `<span>${esc(em(t))}</span>`).join("")}</div></div>` : ""}
+    ${e.tavsif ? `<div class="section"><h3>${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
+    <div class="section">${e.telefon ? `<h3>${t("Aloqa")}</h3><div class="row"><span>${t("Telefon")}</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
+      <button class="favbtn heart ${favs.has(e.id) ? "on" : ""}" id="favBtn">${HEART}<span>${favs.has(e.id) ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button></div>
+    ${inTelegram ? "" : `<button class="fallback-btn" id="intFallback">${t("📞 Qiziqaman")}</button>`}
     <div style="height:20px"></div>`;
   const gal = $("#gal");
   if (gal && photos.length > 1) gal.addEventListener("scroll", () => {
@@ -787,7 +872,7 @@ function openDetail(id) {
     toggleFav(id);
     const on = favs.has(id);
     $("#favBtn").classList.toggle("on", on);
-    $("#favBtn span").textContent = on ? "Saqlangan" : "Saqlab qo'yish";
+    $("#favBtn span").textContent = on ? t("Saqlangan") : t("Saqlab qo'yish");
   });
   show("detail");
 }
@@ -830,14 +915,14 @@ $("#vtrack").addEventListener("dblclick", (ev) => {
 });
 
 async function interest() {
-  if (!inTelegram) return alertMsg("Iltimos, e'lonni Telegram bot orqali oching.");
+  if (!inTelegram) return alertMsg(t("Iltimos, e'lonni Telegram bot orqali oching."));
   tg.MainButton.showProgress();
   try {
-    await call("interest", { id: detailId });
+    await call("interest", { id: detailId, lang: LANG });
     haptic("medium");
-    tg.showAlert("✅ So'rovingiz qabul qilindi!\nBot chatiga raqamingizni yuboring — operatorimiz tez orada bog'lanadi.");
+    tg.showAlert(t("✅ So'rovingiz qabul qilindi!\nBot chatiga raqamingizni yuboring — operatorimiz tez orada bog'lanadi."));
   } catch (e) {
-    alertMsg("Xatolik: " + e.message);
+    alertMsg(t("Xatolik") + ": " + e.message);
   } finally {
     tg.MainButton.hideProgress();
   }
@@ -847,12 +932,12 @@ async function interest() {
 let photos = []; // {blob, url}
 let curType = "Kvartira";
 
-const picked = { sharoitlar: new Set(), isitish: new Set(), remont: new Set(), atrofida: new Set() };
+const picked = { sharoitlar: new Set(), isitish: new Set(), remont: new Set(), atrofida: new Set(), platformalar: new Set(["OLX"]) };
 function renderTags() {
   document.querySelectorAll("#form .tags").forEach((box) => {
     const name = box.dataset.name, key = box.dataset.set || name;
     const list = name === "kommunikatsiya" ? BASE : name === "sharoitlar" ? SHAROIT[curType].filter((t) => !BASE.includes(t)) : TAGS[name];
-    box.innerHTML = list.map((t) => `<button type="button" class="${picked[key].has(t) ? "on" : ""}" data-v="${esc(t)}">${esc(em(t))}</button>`).join("");
+    box.innerHTML = list.map((t) => `<button type="button" class="${picked[key].has(t) ? "on" : ""}" data-v="${esc(t)}">${esc(emA(t))}</button>`).join("");
   });
 }
 document.querySelectorAll("#form .tags").forEach((box) => box.addEventListener("click", (ev) => {
@@ -869,7 +954,7 @@ function syncPool() {
 }
 
 function renderSeg() {
-  $("#segType").innerHTML = TYPES.map((t) => `<button type="button" class="${t === curType ? "on" : ""}" data-t="${t}">${em(t)}</button>`).join("");
+  $("#segType").innerHTML = TYPES.map((t) => `<button type="button" class="${t === curType ? "on" : ""}" data-t="${t}">${emA(t)}</button>`).join("");
   const land = LAND(curType);
   $("#areaLabel").textContent = land ? "Maydon (sotix)" : "Maydon (m²)";
   $("#roomsRow").classList.toggle("hidden", curType !== "Kvartira");
@@ -891,7 +976,7 @@ $("#segType").addEventListener("click", (ev) => {
 
 function renderPhotos() {
   $("#photos").innerHTML = photos.map((p, i) =>
-    `<div class="p" style="background-image:url('${esc(p.url)}')"><button type="button" data-i="${i}">✕</button>` +
+    `<div class="p" data-pi="${i}" style="background-image:url('${esc(p.url)}')"><button type="button" data-i="${i}">✕</button>` +
     (i === 0 ? `<span class="cover">Muqova</span>` : `<button type="button" class="mv" data-mv="${i}" title="Oldinga">◀</button>`) +
     `<span class="no">${i + 1}</span></div>`).join("") +
     (photos.length < MAX_PHOTOS ? `<label class="add" for="file">＋</label>` : "");
@@ -899,7 +984,12 @@ function renderPhotos() {
 $("#photos").addEventListener("click", (ev) => {
   const mv = ev.target.closest("button[data-mv]");
   if (mv) { const i = Number(mv.dataset.mv); [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]]; haptic(); renderPhotos(); return; }
-  const b = ev.target.closest("button[data-i]"); if (!b) return;
+  const b = ev.target.closest("button[data-i]");
+  if (!b) {
+    const tile = ev.target.closest(".p[data-pi]"); if (!tile) return;
+    const i = Number(tile.dataset.pi); if (i === 0) return;
+    const [c] = photos.splice(i, 1); photos.unshift(c); haptic("medium"); renderPhotos(); return;
+  }
   const [p] = photos.splice(Number(b.dataset.i), 1); if (!p.remote) URL.revokeObjectURL(p.url); renderPhotos();
 });
 
@@ -940,6 +1030,7 @@ async function submitForm() {
   fd.set("remont", curType === "Yer" ? "" : [...picked.remont][0] || "");
   fd.set("atrofida", JSON.stringify([...picked.atrofida]));
   fd.set("isitish", JSON.stringify(curType === "Yer" ? [] : [...picked.isitish]));
+  fd.set("platformalar", JSON.stringify([...picked.platformalar]));
   fd.set("turi", curType);
   fd.set("maydon_birlik", LAND(curType) ? "sotix" : "m2");
   fd.set("initData", initData);
@@ -977,7 +1068,8 @@ async function loadMine() {
       <div class="mine">
         <div class="th" style="background-image:url('${esc((e.rasmlar || [])[0] || "")}')"></div>
         <div class="info">
-          <div><b>#${e.id}</b> · ${esc(e.turi)} <span class="st ${esc(e.holat)}">${esc(e.holat)}</span></div>
+          <div><b>#${e.id}</b> · ${esc(e.turi)}${e.nomi ? " · " + esc(e.nomi) : ""} <span class="st ${esc(e.holat)}">${esc(e.holat)}</span></div>
+          ${(e.platformalar || []).length ? `<div class="plats">${e.platformalar.map((x) => esc(emA(x))).join("  ")}</div>` : ""}
           <div class="price" style="font-size:16px">${money(e.narx, e.valyuta)}</div>
           <div class="place">📍 ${esc(e.hudud || "")}${e.telefon ? " · ☎️ " + esc(e.telefon) : ""}</div>
           <div class="acts">
@@ -1029,6 +1121,7 @@ function resetForm() {
   photos.forEach((p) => { if (!p.remote) URL.revokeObjectURL(p.url); });
   photos = []; renderPhotos(); curType = "Kvartira";
   Object.values(picked).forEach((s) => s.clear());
+  picked.platformalar.add("OLX");
   renderSeg(); renderTags(); syncPool(); syncEditUi();
 }
 function syncEditUi() {
@@ -1045,12 +1138,13 @@ function startEdit(e) {
   const form = $("#form");
   const set = (name, v) => { const el = form.elements[name]; if (el) el.value = v == null ? "" : String(v).replace(/\.0+$/, ""); };
   ["hudud", "manzil", "moljal", "narx", "valyuta", "xonalar", "yotoqxona", "mehmonxona", "maydon", "umumiy_maydon",
-    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon"].forEach((k) => set(k, e[k]));
+    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon", "nomi"].forEach((k) => set(k, e[k]));
   if (!e.valyuta) set("valyuta", "USD");
   (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
   if (e.remont) picked.remont.add(e.remont);
   (e.atrofida || []).forEach((t) => picked.atrofida.add(t));
   (e.isitish || []).forEach((t) => picked.isitish.add(t));
+  picked.platformalar.clear(); (e.platformalar || []).forEach((t) => picked.platformalar.add(t));
   photos = (e.rasmlar || []).map((u) => ({ remote: u, url: u }));
   renderPhotos(); renderSeg(); renderTags(); syncPool();
   openTab("new"); syncEditUi();
@@ -1081,6 +1175,7 @@ function show(view) {
   $("#hdr").classList.toggle("hidden", view === "detail");
   $("#bnav").classList.toggle("hidden", view === "admin");
   $("#adminBtn").textContent = view === "admin" ? "🏠 Katalog" : "⚙️ Admin";
+  $("#langBtn").classList.toggle("hidden", view === "admin" || params.get("mode") === "admin");
   renderChips();
   window.scrollTo(0, 0);
   syncMainButton();
@@ -1092,7 +1187,7 @@ function syncMainButton() {
   mb.offClick(mainAction); mb.offClick(submitForm);
   if (currentView === "detail") {
     const e = items.find((x) => x.id === detailId);
-    mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : "📞 Qiziqaman", is_visible: true }); mb.onClick(mainAction);
+    mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : t("📞 Qiziqaman"), is_visible: true }); mb.onClick(mainAction);
   } else if (currentView === "admin" && adminTab === "new") {
     mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", is_visible: true }); mb.onClick(submitForm);
   } else {
@@ -1108,6 +1203,13 @@ $("#adminBtn").addEventListener("click", () => { haptic(); if (currentView === "
 (async function init() {
   tg?.ready(); tg?.expand();
   try { tg?.setHeaderColor("#081522"); tg?.setBackgroundColor("#081522"); tg?.setBottomBarColor?.("#081522"); } catch (_) { /* */ }
+  translateStatic();
+  $("#langBtn").textContent = LANG === "ru" ? "🇺🇿 O'zbekcha" : "🇷🇺 Русский";
+  $("#langBtn").addEventListener("click", () => {
+    const nl = LANG === "ru" ? "uz" : "ru";
+    try { localStorage.setItem("lang", nl); } catch (_) { /* */ }
+    const u = new URL(location.href); u.searchParams.set("lang", nl); location.replace(u.toString());
+  });
   regionOptions($("#fRegion"), "Hudud");
   regionOptions($("#hudud"));
   renderChips(); renderFilters(); renderSeg(); renderTags(); renderPhotos();

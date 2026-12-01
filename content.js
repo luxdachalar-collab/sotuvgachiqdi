@@ -102,14 +102,45 @@
   // ---------- Matnlar ----------
   const fmt = (n) => Number(n || 0).toLocaleString("ru-RU").replace(/ /g, " ");
 
+  // ---------- Ruscha lug'at ----------
+  const RU = {
+    Kvartira: "Квартира", Hovli: "Дом", Dacha: "Дача", Yer: "Участок", Noturar: "Коммерческое помещение",
+    "Xo'jakent": "Ходжикент", Humson: "Хумсан", Chorvoq: "Чарвак", Beshtut: "Бештут", Qoronqul: "Каранкуль",
+    "G'azalkent": "Газалкент", Yusufxona: "Юсуфхона", Sijjak: "Сиджак",
+    Gaz: "Газ", Svet: "Свет", Suv: "Вода", Kanalizatsiya: "Канализация", Mebel: "Мебель", Parking: "Парковка", Lift: "Лифт",
+    "Qo'riqlash": "Охрана", "Bolalar maydonchasi": "Детская площадка", Manzara: "Красивый вид", "Ochiq basseyn": "Открытый бассейн",
+    "Yopiq basseyn": "Крытый бассейн", "Sauna: Turk": "Сауна: хаммам", "Sauna: Fin": "Сауна: финская", "Mangal / Barbeku": "Мангал / барбекю",
+    PlayStation: "PlayStation", WiFi: "Wi-Fi", Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке",
+    "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф",
+    "Ko'mir kotel": "Угольный котёл", "Teplovoy nasos": "Тепловой насос", "Moyli kotel": "Жидкотопливный котёл",
+    "Karobka holatda": "Коробка (без ремонта)", "O'rta remont": "Средний ремонт", "Yevro remont": "Евроремонт",
+    Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин",
+  };
+  const ru = (x) => RU[x] || x;
+  const plural = (n, one, few, many) => {
+    const a = Math.abs(Number(n)) % 100, b = a % 10;
+    if (!Number.isInteger(Number(n))) return few;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  };
+  const sotkiRu = (n) => `${n} ${plural(n, "сотка", "сотки", "соток")}`;
+
+  // Sarlavha ruscha — OLX'da qidiruv ko'pincha ruscha
   function buildTitle(e) {
-    const t = TURI[turiKey(e.turi)] || { title: "Uy" };
-    const parts = [t.title + " sotiladi"];
-    if (e.yotoqxona) parts.push(e.yotoqxona + " yotoqxona");
-    else if (e.xonalar) parts.push(e.xonalar + " xona");
-    if (e.maydon) parts.push(e.maydon + " " + (e.maydon_birlik === "sotix" ? "sotix" : "m²"));
+    const tk = turiKey(e.turi);
+    const parts = [];
+    if (tk === "kvartira") parts.push(e.xonalar ? `${e.xonalar}-комнатная квартира` : "Квартира");
+    else parts.push(ru(e.turi) || "Недвижимость");
+    if (tk !== "kvartira") {
+      if (e.yotoqxona) parts[0] += ` ${e.yotoqxona} ${plural(e.yotoqxona, "спальня", "спальни", "спален")}`;
+      else if (e.xonalar) parts[0] += ` ${e.xonalar} ${plural(e.xonalar, "комната", "комнаты", "комнат")}`;
+    }
+    if (e.maydon) parts.push(e.maydon_birlik === "sotix" ? sotkiRu(e.maydon) : `${e.maydon} м²`);
     let s = parts.join(", ");
-    if (e.hudud) s += " — " + e.hudud;
+    if (e.hudud) s += " — " + ru(e.hudud);
+    if (s.length < 16) s = "Продаётся " + s;
     if (s.length < 16) s += " | Uy Taklif";
     return s.slice(0, 70);
   }
@@ -143,10 +174,40 @@
     if (kom.length) L.push("", "Kommunikatsiya: " + kom.join(", "));
     if (rest.length) L.push("", "Sharoitlari:", ...rest.map((t) => "- " + poolTxt(e, t)));
     if (e.atrofida?.length) L.push("", "Atrofida: " + e.atrofida.join(", "));
-    L.push("", "Tel: " + (e.telefon || ""), "Uy Taklif — ko'chmas mulk savdosi. Telegram: @uytaklif_bot");
+    if (e.nomi) L.unshift(e.nomi, "");
+    L.push("", "Tel: " + (e.telefon || ""));
+    L.push("", "— — —", "", ...buildDescRu(e));
+    L.push("", "Uy Taklif — ko'chmas mulk savdosi / продажа недвижимости. Telegram: @uytaklif_bot");
     let s = L.join("\n").trim();
     while (s.length < 40) s += "\nBatafsil ma'lumot uchun qo'ng'iroq qiling.";
     return s.slice(0, 9000);
+  }
+
+  function buildDescRu(e) {
+    const L = ["ПРОДАЁТСЯ: " + (ru(e.turi) || "").toUpperCase()];
+    const row = (k, v) => v && L.push(`${k}: ${v}`);
+    row("Район", e.hudud && ru(e.hudud) + ", Бостанлыкский район");
+    row("Адрес", e.manzil);
+    row("Ориентир", e.moljal);
+    row("Комнат", e.xonalar);
+    row("Спальни", e.yotoqxona);
+    row("Гостиная", e.mehmonxona);
+    row("Площадь участка", e.maydon && (e.maydon_birlik === "sotix" ? sotkiRu(e.maydon) : `${e.maydon} м²`));
+    row("Жилая площадь", e.umumiy_maydon && `${e.umumiy_maydon} м²`);
+    row("Размер участка", e.eni && e.uzunasi && `${e.eni} x ${e.uzunasi} м`);
+    row("Этаж", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
+    if (!e.qavat) row("Этажность", e.qavatlar_soni);
+    row("Ремонт", e.remont && ru(e.remont));
+    if (e.isitish?.length) row("Отопление", e.isitish.map(ru).join(", "));
+    const sh = e.sharoitlar || [];
+    const kom = sh.filter((t) => BASE.includes(t));
+    const rest = sh.filter((t) => !BASE.includes(t));
+    if (kom.length) L.push("", "Коммуникации: " + kom.map(ru).join(", "));
+    if (rest.length) L.push("", "Удобства:", ...rest.map((t) => "- " + ru(t) +
+      (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") + (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "")));
+    if (e.atrofida?.length) L.push("", "Рядом: " + e.atrofida.map(ru).join(", "));
+    L.push("", "Тел: " + (e.telefon || ""));
+    return L;
   }
 
   // OLX ochiladigan ro'yxatidan tanlash (focus bilan ochiladi)
@@ -353,8 +414,9 @@
       list.textContent = "Yuklanmoqda…";
       try {
         const j = await (await fetch(API)).json();
-        const items = j.items || [];
-        if (!items.length) { list.textContent = "Faol e'lonlar yo'q. Avval botda e'lon joyla."; return; }
+        // Faqat OLX belgilangan e'lonlar
+        const items = (j.items || []).filter((e) => e.platformalar == null || e.platformalar.includes("OLX"));
+        if (!items.length) { list.textContent = "OLX uchun belgilangan faol e'lon yo'q. Botda e'lon joylab, «Qayerga joylansin»da OLX'ni belgila."; return; }
         list.innerHTML = "";
         for (const e of items) {
           const d = document.createElement("div");
@@ -362,7 +424,7 @@
           const price = e.narx ? `${e.valyuta === "UZS" ? "" : "$ "}${fmt(e.narx)}${e.valyuta === "UZS" ? " so'm" : ""}` : "Kelishilgan";
           d.innerHTML = `<img alt=""><div><b></b><small></small></div><button>To'ldirish</button>`;
           if (e.rasmlar?.[0]) $("img", d).src = e.rasmlar[0];
-          $("b", d).textContent = (TURI[turiKey(e.turi)]?.uz || e.turi) + " · " + price;
+          $("b", d).textContent = (e.nomi ? e.nomi + " · " : "") + (TURI[turiKey(e.turi)]?.uz || e.turi) + " · " + price;
           $("small", d).textContent = [e.hudud, e.manzil].filter(Boolean).join(", ");
           $("button", d).addEventListener("click", async (ev) => {
             const b = ev.currentTarget;
