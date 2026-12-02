@@ -133,6 +133,11 @@
   .photos .p .mv { right: auto; left: 3px; top: auto; bottom: 3px; }
   .photos .p .cover { position: absolute; left: 3px; bottom: 3px; font-size: 10px; font-weight: 700; background: #079EFF; color: #fff; padding: 2px 6px; border-radius: 6px; }
   .photos .p .no { position: absolute; left: 4px; top: 3px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+  .photos .p { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+  .photos .p.ghost { opacity: .25; }
+  .drag-float { position: fixed; z-index: 9999; pointer-events: none; border-radius: 12px; background: center/cover;
+    box-shadow: 0 12px 30px rgba(0,0,0,.55); transform: scale(1.08); opacity: .95; }
+  body.dragging { overflow: hidden; cursor: grabbing; }
   .photos .add { aspect-ratio: 1; border-radius: 10px; border: 2px dashed var(--sep); display: flex; align-items: center;
     justify-content: center; font-size: 28px; color: var(--hint); cursor: pointer; }
   .note { font-size: 12px; color: var(--hint); margin-top: 4px; }
@@ -666,7 +671,7 @@
       <div class="f"><span>Rasmlar (1–20 ta) *</span>
         <div class="photos" id="photos"><label class="add" for="file">＋</label></div>
         <input id="file" type="file" accept="image/*" multiple class="hidden">
-        <div class="note">Birinchi rasm muqova bo'ladi. Muqova qilish uchun rasmning o'zini bosing.</div>
+        <div class="note">Birinchi rasm muqova bo'ladi. Tartibni o'zgartirish uchun rasmni ushlab suring (telefonda bosib turing). Rasmni bossangiz, muqova bo'ladi.</div>
       </div>
 
       <div class="f"><span>Turi *</span><div class="seg" id="segType"></div></div>
@@ -1496,6 +1501,7 @@ function renderPhotos() {
     (photos.length < MAX_PHOTOS ? `<label class="add" for="file">＋</label>` : "");
 }
 $("#photos").addEventListener("click", (ev) => {
+  if (Date.now() < dragClickBlock) { ev.preventDefault(); ev.stopPropagation(); return; }
   const mv = ev.target.closest("button[data-mv]");
   if (mv) { const i = Number(mv.dataset.mv); [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]]; haptic(); renderPhotos(); return; }
   const b = ev.target.closest("button[data-i]");
@@ -1506,6 +1512,84 @@ $("#photos").addEventListener("click", (ev) => {
   }
   const [p] = photos.splice(Number(b.dataset.i), 1); if (!p.remote) URL.revokeObjectURL(p.url); renderPhotos();
 });
+
+// ---- Rasmlarni sudrab joylashtirish ----
+// Kompyuter: sichqoncha bilan ushlab suriladi. Telefon: ~0.35 s bosib turib, keyin suriladi.
+let drag = null, dragClickBlock = 0;
+function dragStart(tile, x, y) {
+  const r = tile.getBoundingClientRect();
+  const idx = Number(tile.dataset.pi);
+  const fl = document.createElement("div");
+  fl.className = "drag-float";
+  fl.style.cssText = `width:${r.width}px;height:${r.height}px;left:${r.left}px;top:${r.top}px;background-image:url('${photos[idx].url}')`;
+  document.body.appendChild(fl);
+  drag = { idx, fl, dx: x - r.left, dy: y - r.top };
+  document.body.classList.add("dragging");
+  try { tg?.disableVerticalSwipes?.(); } catch (_) { /* */ }
+  haptic("medium");
+  markGhost();
+}
+function markGhost() {
+  document.querySelectorAll("#photos .p").forEach((el) => el.classList.toggle("ghost", drag && Number(el.dataset.pi) === drag.idx));
+}
+function dragMove(x, y) {
+  if (!drag) return;
+  drag.fl.style.left = x - drag.dx + "px";
+  drag.fl.style.top = y - drag.dy + "px";
+  const over = document.elementFromPoint(x, y)?.closest?.("#photos .p[data-pi]");
+  if (!over) return;
+  const j = Number(over.dataset.pi);
+  if (j === drag.idx) return;
+  const [it] = photos.splice(drag.idx, 1);
+  photos.splice(j, 0, it);
+  drag.idx = j;
+  renderPhotos(); markGhost();
+  try { tg?.HapticFeedback?.selectionChanged?.(); } catch (_) { /* */ }
+}
+function dragEnd() {
+  if (!drag) return;
+  drag.fl.remove(); drag = null;
+  document.body.classList.remove("dragging");
+  try { tg?.enableVerticalSwipes?.(); } catch (_) { /* */ }
+  dragClickBlock = Date.now() + 400;
+  renderPhotos();
+}
+// Sichqoncha (kompyuter)
+let mDown = null;
+$("#photos").addEventListener("pointerdown", (ev) => {
+  if (ev.pointerType !== "mouse" || ev.button !== 0) return;
+  if (ev.target.closest("button")) return;
+  const tile = ev.target.closest(".p[data-pi]"); if (!tile) return;
+  mDown = { tile, x: ev.clientX, y: ev.clientY };
+  ev.preventDefault();
+});
+document.addEventListener("pointermove", (ev) => {
+  if (ev.pointerType !== "mouse") return;
+  if (mDown && !drag && Math.hypot(ev.clientX - mDown.x, ev.clientY - mDown.y) > 6) dragStart(mDown.tile, mDown.x, mDown.y);
+  if (drag) dragMove(ev.clientX, ev.clientY);
+});
+document.addEventListener("pointerup", (ev) => {
+  if (ev.pointerType !== "mouse") return;
+  mDown = null; dragEnd();
+});
+// Barmoq (telefon): bosib turish -> surish
+let tHold = null;
+$("#photos").addEventListener("touchstart", (ev) => {
+  if (ev.touches.length !== 1 || ev.target.closest("button")) return;
+  const tile = ev.target.closest(".p[data-pi]"); if (!tile) return;
+  const t = ev.touches[0];
+  tHold = { x: t.clientX, y: t.clientY, timer: setTimeout(() => { if (tHold) dragStart(tile, tHold.x, tHold.y); }, 350) };
+}, { passive: true });
+document.addEventListener("touchmove", (ev) => {
+  const t = ev.touches[0]; if (!t) return;
+  if (drag) { ev.preventDefault(); dragMove(t.clientX, t.clientY); return; }
+  if (tHold && Math.hypot(t.clientX - tHold.x, t.clientY - tHold.y) > 8) { clearTimeout(tHold.timer); tHold = null; }
+  else if (tHold) { tHold.x = t.clientX; tHold.y = t.clientY; }
+}, { passive: false });
+const touchEnd = () => { if (tHold) { clearTimeout(tHold.timer); tHold = null; } dragEnd(); };
+document.addEventListener("touchend", touchEnd);
+document.addEventListener("touchcancel", touchEnd);
+$("#photos").addEventListener("contextmenu", (ev) => { if (ev.target.closest(".p")) ev.preventDefault(); });
 
 function shrink(file, max = 1600, q = 0.82) {
   return new Promise((res) => {
