@@ -589,6 +589,12 @@
   .caps.sh span { flex: 1 1 auto; justify-content: center; }
   .caps:not(.one) span { padding: 6px 8px; font-size: 12.5px; border-radius: 15px; white-space: nowrap; }
   @media (max-width: 360px) { .card .price { font-size: 14.5px !important; padding: 4px 10px; } .caps:not(.one) span { padding: 5px 6px; font-size: 11.5px; } }
+  .calltest { border: 1px dashed #1FAAFF; border-radius: 16px; padding: 12px; margin: 4px 0 14px; background: rgba(7,158,255,.06); }
+  .calltest b { display: block; margin-bottom: 4px; }
+  .ctnote { font-size: 12.5px; color: var(--hint); margin-bottom: 8px; }
+  .ctgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctgrid button, .ctgrid a { padding: 11px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: #fff;
+    font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -644,6 +650,20 @@
   </section>
 
   <section id="vAdmin" class="hidden">
+    <!-- VAQTINCHA: qo'ng'iroq testi -->
+    <div class="calltest" id="callTest">
+      <b>📞 Qo'ng'iroq testi (vaqtincha)</b>
+      <div class="ctnote">Har birini bosib ko'ring: qaysi biri e'lon ustida «Позвонить» oynasini chiqarsa, o'sha raqamni yozing.</div>
+      <div class="ctgrid">
+        <button type="button" data-m="1">1 · location</button>
+        <a id="ctA" href="#">2 · havola (a)</a>
+        <button type="button" data-m="3">3 · window.open</button>
+        <button type="button" data-m="4">4 · tg.openLink</button>
+        <button type="button" data-m="5">5 · iframe</button>
+        <button type="button" data-m="6">6 · Safari (hozirgi)</button>
+      </div>
+      <div class="ctnote" id="ctLog"></div>
+    </div>
     <div class="tabs">
       <button class="pill on" data-tab="new">➕ Yangi e'lon</button>
       <button class="pill" data-tab="mine">📋 E'lonlar</button>
@@ -1711,6 +1731,25 @@ $("#adminBtn").addEventListener("click", () => { haptic(); if (currentView === "
       if (params.get("mode") === "admin") show("admin");
     }
   }
+})();
+
+/* ---------- VAQTINCHA: qo'ng'iroq testi ---------- */
+(function () {
+  const num = () => String(CONTACT.phone || "+998990087272").replace(/[^\d+]/g, "");
+  const log = (m) => { const el = $("#ctLog"); if (el) el.textContent = m; };
+  const a = $("#ctA"); if (a) { a.href = "tel:" + num(); a.addEventListener("click", () => log("2 bosildi")); }
+  $("#callTest")?.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-m]"); if (!b) return;
+    const m = b.dataset.m, tel = "tel:" + num();
+    log(m + " bosildi…");
+    try {
+      if (m === "1") location.href = tel;
+      if (m === "3") { const w = window.open(tel, "_blank"); log("3: " + (w ? "oyna qaytdi" : "null")); }
+      if (m === "4") tg.openLink(tel);
+      if (m === "5") { const f = document.createElement("iframe"); f.style.display = "none"; f.src = tel; document.body.appendChild(f); setTimeout(() => f.remove(), 3000); }
+      if (m === "6") tg.openLink(CALL_PAGE + "?p=" + encodeURIComponent(num()) + "&lang=" + LANG);
+    } catch (e) { log(m + " xato: " + (e && e.message || e)); }
+  });
 })();
 </script>
 </body>
