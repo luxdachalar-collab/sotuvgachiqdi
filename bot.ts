@@ -416,6 +416,7 @@ function posted(j: any): boolean {
 async function autopost() {
   const q = await queueList();
   if (!q.length) return; // navbat bo'sh — yangi e'lon kutiladi
+  if (!(await pageToken().catch(() => null))) return; // Meta ulanmagan — navbatga tegmaymiz
   const e: any = q[0];
   // Bir vaqtda ikki marta chiqib ketmasligi uchun oldindan belgilaymiz
   await setJoy(e.id, { ...(e.joylangan || {}), navbat: "jarayonda:" + new Date().toISOString() });
