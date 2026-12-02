@@ -510,7 +510,15 @@
   .thumbs button { aspect-ratio: 1.45; border-radius: 11px; border: 2px solid transparent; padding: 0; background: var(--bg2) center / cover no-repeat; }
   .thumbs button.on { border-color: var(--gold); }
   .thumbs .plus { background: var(--bg2); color: var(--gold2); font-weight: 800; font-size: 17px; border-color: var(--line); }
-  .dhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 14px; }
+  .dhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 10px; margin-top: 14px; }
+  /* 1-qator: turi + ID + Ulashish — bir xil balandlik, tepalari teng */
+  .dhead .tchip, .dhead .idchip, .dhead .sharebtn { box-sizing: border-box; height: 30px; padding: 0 12px; font-size: 13px; line-height: 1;
+    display: inline-flex; align-items: center; border-radius: 15px; }
+  .dhead .sharebtn { gap: 5px; font-weight: 700; justify-self: end; }
+  .dhead .sharebtn .lc { width: 15px; height: 15px; }
+  /* 2-qator: sarlavha va narx tepalari teng */
+  .dhead .dtitle { margin: 0; }
+  .dhead .pcap { align-self: start; justify-self: end; }
   .dchips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .tchip { display: inline-flex; align-items: center; gap: 5px; background: var(--gold); color: #fff; font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 14px; }
   .tchip .lc { width: 15px; height: 15px; }
@@ -518,7 +526,6 @@
   .dtitle { font-size: 22px; font-weight: 800; color: #fff; margin: 6px 0 0; line-height: 1.2; }
   .dloc { display: flex; align-items: center; gap: 6px; color: var(--hint); font-size: 15px; margin-top: 4px; }
   .dloc .lc { width: 18px; height: 18px; }
-  .pcol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
   .sharebtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: #fff;
     font: inherit; font-weight: 700; font-size: 14px; padding: 7px 14px; border-radius: 20px; cursor: pointer; }
   .sharebtn .lc { width: 17px; height: 17px; }
@@ -1280,13 +1287,11 @@ function openDetail(id) {
     </div>
     ${thumbs.length ? `<div class="thumbs" id="thumbs">${thumbs.map((p, i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-i="${i}" style="background-image:url('${esc(p)}')"></button>`).join("")}${extra ? `<button type="button" class="plus" data-i="5">+${extra}</button>` : ""}</div>` : ""}
     <div class="dhead">
-      <div>
-        <div class="dchips"><span class="tchip">${I(TYPE_IC[e.turi] || "house")}${esc(t(e.turi))}</span><span class="idchip">ID/${String(seqNo(e)).padStart(2, "0")}</span></div>
-        <h1 class="dtitle">${esc(cardTitle(e))}</h1>
-        ${e.hudud ? `<div class="dloc">${I("map-pin")}${esc(t(e.hudud))}</div>` : ""}
-      </div>
-      <div class="pcol"><button class="sharebtn" id="dMore">${I("send")}<span>${t("Ulashish")}</span></button>
-        <div class="pcap">${money(e.narx, e.valyuta)}</div></div>
+      <div class="dchips"><span class="tchip">${I(TYPE_IC[e.turi] || "house")}${esc(t(e.turi))}</span><span class="idchip">ID/${String(seqNo(e)).padStart(2, "0")}</span></div>
+      <button class="sharebtn" id="dMore">${I("send")}<span>${t("Ulashish")}</span></button>
+      <div class="dtl"><h1 class="dtitle">${esc(cardTitle(e))}</h1>
+        ${e.hudud ? `<div class="dloc">${I("map-pin")}${esc(t(e.hudud))}</div>` : ""}</div>
+      <div class="pcap">${money(e.narx, e.valyuta)}</div>
     </div>
     ${stats.length ? `<div class="blk stats" style="grid-template-columns:repeat(${stats.length},1fr)">${stats.map(([ic, v, l]) => `<div>${I(ic)}<b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>` : ""}
     ${L.length || Rr.length || full.length ? `<div class="blk"><h3>${I("file-text")}${t("Asosiy ma'lumotlar")}</h3>
