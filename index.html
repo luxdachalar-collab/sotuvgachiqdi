@@ -567,6 +567,28 @@
   .cats button.on { color: #fff !important; }
   @media (max-width: 360px) { .cats button .ci { width: 52px; height: 52px; } .cats button .ci .lc { width: 27px; height: 27px; } }
   @media (max-width: 350px) { .filters .sel > .lc { display: none; } .filters .sel { padding-left: 12px; } }
+  /* ===== 4-TZ to'plami ===== */
+  .filters { grid-template-columns: 1fr 1fr 1fr 42px !important; }
+  .filters.two { grid-template-columns: 1fr 1fr 42px !important; }
+  .filters .sel > .lc, .filters .sel > svg { display: none; }
+  .filters .sel { padding-left: 4px !important; }
+  .filters select { padding: 0 20px 0 8px !important; font-size: clamp(12px, 3.5vw, 14px) !important; }
+  .filters .sel::after { right: 10px; }
+  .sortbtn { position: relative; width: 42px; height: 42px; align-self: center; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--card); display: grid; place-items: center; color: #fff; }
+  .sortbtn .lc, .sortbtn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .sortbtn select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; -webkit-appearance: none; appearance: none; font-size: 16px; }
+  .sortbtn.on { border-color: #1FAAFF; color: #1FAAFF; }
+  .sortbtn.on::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #1FAAFF; border: 2px solid var(--bg); }
+  .listhead { margin: 10px 0 8px !important; }
+  .listhead .count { font-size: 13.5px !important; color: var(--hint) !important; }
+  .card .price { background: linear-gradient(145deg,#079EFF,#0571C9); color: #fff !important; padding: 5px 12px; border-radius: 16px;
+    font-size: 16px !important; line-height: 1.25; flex: 0 1 auto; min-width: 0; box-shadow: 0 4px 12px rgba(7,158,255,.25); }
+  .caps:not(.one) { gap: 5px; }
+  .caps.measure span { flex: none !important; }
+  .caps.sh span { flex: 1 1 auto; justify-content: center; }
+  .caps:not(.one) span { padding: 6px 8px; font-size: 12.5px; border-radius: 15px; white-space: nowrap; }
+  @media (max-width: 360px) { .card .price { font-size: 14.5px !important; padding: 4px 10px; } .caps:not(.one) span { padding: 5px 6px; font-size: 11.5px; } }
 </style>
 </head>
 <body>
@@ -587,7 +609,7 @@
       <button type="button" class="sclear hidden" id="searchClear" aria-label="Tozalash">✕</button></label>
     <div class="filters" id="filters">
       <label class="sel"><i data-ic="map-pin"></i><select id="fRegion"></select></label>
-      <label class="sel" id="selRooms"><i data-ic="sliders"></i><select id="fRooms">
+      <label class="sel" id="selRooms"><i data-ic="bed"></i><select id="fRooms">
         <option value="">Xonalar</option><option value="1">1 xona</option><option value="2">2 xona</option>
         <option value="3">3 xona</option><option value="4">4+ xona</option></select></label>
       <label class="sel" id="selArea"><i data-ic="land"></i><select id="fArea">
@@ -597,6 +619,8 @@
         <option value="">Narx, $</option><option value="0-30000">30 000 gacha</option><option value="30000-50000">30–50 ming</option>
         <option value="50000-80000">50–80 ming</option><option value="80000-120000">80–120 ming</option>
         <option value="120000-200000">120–200 ming</option><option value="200000-">200 000+</option></select></label>
+      <label class="sortbtn" id="sortBtn" aria-label="Saralash"><i data-ic="sliders"></i><select id="fSort">
+        <option value="new">Yangilari avval</option><option value="cheap">Arzonroq avval</option><option value="exp">Qimmatroq avval</option></select></label>
     </div>
   </div>
   <div class="savedtitle hidden" id="savedTitle">♡ Saqlangan e'lonlar</div>
@@ -604,9 +628,7 @@
 
 <main>
   <section id="vCatalog">
-    <div class="listhead"><div class="count" id="count"></div>
-      <label class="sort"><i data-ic="arrow-up-down"></i><select id="fSort">
-        <option value="new">Yangilari avval</option><option value="cheap">Arzonroq avval</option><option value="exp">Qimmatroq avval</option></select></label></div>
+    <div class="listhead"><div class="count" id="count"></div></div>
     <div class="sechead"><h2 id="secTitle">So'nggi e'lonlar</h2><button type="button" class="seeall hidden" id="seeAll"><span>Barchasini ko'rish</span><i data-ic="arrow-right"></i></button></div>
     <div id="list"><div class="loader">Yuklanmoqda…</div></div>
   </section>
@@ -1060,7 +1082,7 @@ $("#fSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") e.targ
 $("#searchClear").addEventListener("click", () => {
   $("#fSearch").value = ""; filter.q = ""; $("#searchClear").classList.add("hidden"); renderList(); $("#fSearch").focus();
 });
-$("#fSort").addEventListener("change", (e) => { filter.sort = e.target.value; renderList(); });
+$("#fSort").addEventListener("change", (e) => { filter.sort = e.target.value; haptic(); renderList(); });
 
 const inRange = (v, r) => {
   if (!r) return true;
@@ -1114,6 +1136,7 @@ const tagTxt = (e, x) => t(x) + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` ($
 function anyFilter() { return !!(filter.type || filter.region || filter.rooms || filter.area || filter.price || filter.q); }
 function renderList() {
   syncNav();
+  $("#sortBtn").classList.toggle("on", filter.sort !== "new");
   const list = filtered();
   const fav = filter.type === "__fav";
   $("#secTitle").textContent = t("Saqlanganlar");
@@ -1191,6 +1214,23 @@ async function loadList() {
 const seqNo = (e) => [...items].sort((a, b) => a.id - b.id).findIndex((x) => x.id === e.id) + 1;
 let detailId = null;
 let galIdx = 0;
+/* sharoit tugmalarini kam qatorga joylash (eng uzunlari avval, bo'sh joyga mos keladigani) */
+function packCaps() {
+  document.querySelectorAll("#vDetail .caps.sh").forEach((c) => {
+    const items = [...c.children]; if (items.length < 3) return;
+    c.classList.add("measure");
+    const W = c.clientWidth, gap = parseFloat(getComputedStyle(c).columnGap) || 5;
+    const ws = items.map((el) => ({ el, w: el.getBoundingClientRect().width }));
+    c.classList.remove("measure");
+    const rows = [];
+    [...ws].sort((a, b) => b.w - a.w).forEach((it) => {
+      const r = rows.find((r) => r.used + gap + it.w <= W + 0.5);
+      if (r) { r.used += gap + it.w; r.items.push(it); } else rows.push({ used: it.w, items: [it] });
+    });
+    rows.flatMap((r) => r.items.sort((a, b) => items.indexOf(a.el) - items.indexOf(b.el))).forEach((it) => c.appendChild(it.el));
+  });
+}
+window.addEventListener("resize", () => { if (currentView === "detail") packCaps(); });
 function openDetail(id) {
   const e = items.find((x) => x.id === id); if (!e) return;
   detailId = id; galIdx = 0;
@@ -1244,7 +1284,7 @@ function openDetail(id) {
       ${L.length || Rr.length ? `<div class="kv"><div class="col">${L.map(kvrow).join("")}</div><div class="col">${Rr.map(kvrow).join("")}</div></div>` : ""}
       ${full.length ? `<div class="kv full">${full.map(kvrow).join("")}</div>` : ""}</div>` : ""}
     ${kom.length ? `<div class="blk"><h3>${I("zap")}${t("Kommunikatsiya")}</h3><div class="caps one">${kom.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
-    ${rest.length ? `<div class="blk"><h3>${I("sofa")}${t("Sharoitlar")}</h3><div class="caps">${rest.map((x) => `<span>${esc(tagTxt(e, x))}</span>`).join("")}</div></div>` : ""}
+    ${rest.length ? `<div class="blk"><h3>${I("sofa")}${t("Sharoitlar")}</h3><div class="caps sh">${rest.map((x) => `<span>${esc(tagTxt(e, x))}</span>`).join("")}</div></div>` : ""}
     ${(e.atrofida || []).length ? `<div class="blk"><h3>${I("map-pin")}${t("Atrofida")}</h3><div class="caps">${e.atrofida.map((x) => `<span>${esc(t(x))}</span>`).join("")}</div></div>` : ""}
     ${e.tavsif ? `<div class="blk"><h3>${I("file-text")}${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
     <button class="favbig heart ${fav ? "on" : ""}" id="favBtn">${I("heart")}<span>${fav ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button>
@@ -1282,6 +1322,7 @@ function openDetail(id) {
   $("#callBtn").addEventListener("click", mainAction);
   $("#dMore").addEventListener("click", () => shareListing(e));
   show("detail");
+  packCaps();
 }
 function shareListing(e) {
   const text = [cardTitle(e), t(e.hudud || ""), money(e.narx, e.valyuta)].filter(Boolean).join(" · ");
