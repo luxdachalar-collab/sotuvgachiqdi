@@ -413,11 +413,15 @@ function posted(j: any): boolean {
   if (n.startsWith("jarayonda:") && !j.ig && !j.fb) return Date.now() - Date.parse(n.slice(10)) < 30 * 60 * 1000;
   return true;
 }
-async function autopost() {
+// SINOV REJIMI: true bo'lsa e'lon jadvalni kutmasdan darhol chiqadi.
+// Jadvalga qaytish: false qiling va cron'ni qayta yoqing (08:00, 15:00, 18:00, 21:00, 00:00).
+const INSTANT = true;
+async function autopost(onlyId?: number) {
   const q = await queueList();
   if (!q.length) return; // navbat bo'sh — yangi e'lon kutiladi
   if (!(await pageToken().catch(() => null))) return; // Meta ulanmagan — navbatga tegmaymiz
-  const e: any = q[0];
+  const e: any = onlyId ? q.find((x: any) => x.id === onlyId) : q[0];
+  if (!e) return;
   // Bir vaqtda ikki marta chiqib ketmasligi uchun oldindan belgilaymiz
   await setJoy(e.id, { ...(e.joylangan || {}), navbat: "jarayonda:" + new Date().toISOString() });
   try {
@@ -437,7 +441,7 @@ async function autopost() {
     await setJoy(e.id, j);
     await notifyAdmins(`⚠️ Avto-post xatosi (e'lon #${e.id}): ${esc((err as Error).message)}`);
   }
-  if (q.length - 1 === 0) await notifyAdmins("📭 Avto-post navbati bo'shadi. Yangi e'lon qo'shilsa, keyingi mahalda chiqadi.");
+  if (!onlyId && q.length - 1 === 0) await notifyAdmins("📭 Avto-post navbati bo'shadi. Yangi e'lon qo'shilsa, keyingi mahalda chiqadi.");
 }
 async function cronKey(): Promise<string | null> {
   const { data } = await db.from("bot_sozlamalar").select("qiymat").eq("kalit", "cron_key").maybeSingle();
@@ -559,7 +563,7 @@ async function api(req: Request, name: string) {
     if (!STATUSES.includes(holat)) return json({ error: "holat" }, 400);
     const { error } = await db.from("elonlar").update({ holat }).eq("id", Number(body.id));
     if (error) return json({ error: error.message }, 500);
-    later(syncSocial(Number(body.id), "update"));
+    later(syncSocial(Number(body.id), "update").then(() => INSTANT ? autopost(Number(body.id)) : undefined));
     return json({ ok: true });
   }
 
@@ -615,7 +619,8 @@ async function api(req: Request, name: string) {
       row.holat = "faol";
       const { data, error } = await db.from("elonlar").insert(row).select("id").single();
       if (error) return json({ error: error.message }, 500);
-      if ((row.platformalar as string[]).some((p) => SOCIAL.includes(p))) {
+      if (INSTANT) later(autopost(data.id));
+      else if ((row.platformalar as string[]).some((p) => SOCIAL.includes(p))) {
         later(queueList().then((q) => notifyAdmins(`📋 E'lon #${data.id} Instagram/Facebook navbatiga qo'shildi (navbatda ${q.length} ta). Kuniga 5 mahal chiqadi: 08:00, 15:00, 18:00, 21:00, 00:00.`)));
       }
       return json({ ok: true, id: data.id });
@@ -627,7 +632,7 @@ async function api(req: Request, name: string) {
     if (error) return json({ error: error.message }, 500);
     const removed = (old.rasmlar || []).filter((u: string) => !urls.includes(u) && u.startsWith(prefix));
     if (removed.length) await db.storage.from(BUCKET).remove(removed.map((u: string) => decodeURIComponent(u.slice(prefix.length))));
-    later(syncSocial(id, "update"));
+    later(syncSocial(id, "update").then(() => INSTANT ? autopost(id) : undefined));
     return json({ ok: true, id });
   }
 
@@ -674,7 +679,8 @@ Deno.serve(async (req) => {
   if (url.searchParams.has("autopost")) {
     const key = await cronKey();
     if (!key || req.headers.get("x-cron-key") !== key) return new Response("forbidden", { status: 403 });
-    later(autopost());
+    const only = Number(url.searchParams.get("id")) || undefined;
+    later(autopost(only));
     return new Response("ok");
   }
   if (url.searchParams.has("navbat")) {
