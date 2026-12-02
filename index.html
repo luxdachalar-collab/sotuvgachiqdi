@@ -478,7 +478,7 @@
   .cbtn.primary .ci { color: #fff !important; }
   .cbtn.primary small { color: rgba(255,255,255,.85) !important; }
   .bnav button[data-nav="home"].on .lc path:last-child { stroke: var(--bg); }
-  .card .price { color: #fff; }
+  .card .price { color: #1FAAFF; }
   .card, .sel, .sort, .cats button, .bnav, .section { border-color: var(--line); }
   .hero { background: linear-gradient(90deg, #081522 0%, rgba(8,21,34,.9) 30%, rgba(8,21,34,.25) 62%, rgba(8,21,34,.05) 100%),
       linear-gradient(0deg, #081522 0%, rgba(8,21,34,0) 42%), url("hero.jpg") 78% center / auto 112% no-repeat, #081522; }
@@ -535,11 +535,17 @@
   .kv .r:last-child { border-bottom: 0; }
   .kv .r span { color: var(--hint); }
   .kv .r b { text-align: right; font-weight: 700; color: #fff; }
+  .kv > * { min-width: 0; } .kv .r b { overflow-wrap: break-word; hyphens: auto; }
   .kv.full { grid-template-columns: 1fr; margin-top: 2px; border-top: 1px solid rgba(38,57,76,.7); }
   .caps { display: flex; flex-wrap: wrap; gap: 8px; }
   .caps span { display: inline-flex; align-items: center; gap: 7px; background: var(--bg2); border: 1px solid var(--line); border-radius: 18px;
     padding: 7px 13px; font-size: 14px; color: #fff; }
   .caps .lc { width: 18px; height: 18px; color: var(--gold2); stroke-width: 1.8; }
+  /* kommunikatsiya: doim bitta qatorda */
+  .caps.one { flex-wrap: nowrap; gap: 6px; }
+  .caps.one span { flex: 1 1 auto; min-width: 0; justify-content: center; gap: 5px; padding: 7px 8px; font-size: 13px; white-space: nowrap; }
+  .caps.one .lc { width: 15px; height: 15px; flex: none; }
+  @media (max-width: 360px) { .caps.one { gap: 4px; } .caps.one span { padding: 6px 4px; font-size: 11px; gap: 3px; } .caps.one .lc { width: 13px; height: 13px; } }
   .desc { white-space: pre-wrap; font-size: 14.5px; color: #DCE7F2; }
   .favbig { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 13px;
     border: 1.5px solid var(--gold); border-radius: 26px; background: transparent; color: var(--gold2); font-weight: 700; font-size: 17px; }
@@ -973,13 +979,19 @@ function renderChips() {
     `<button class="${filter.type === x ? "on" : ""}" data-t="${x}"><span class="ci">${I(TYPE_IC[x])}</span><span>${esc(t(x))}</span></button>`).join("");
   $("#favCount").textContent = favs.size;
   $("#favCount").classList.toggle("hidden", !favs.size);
-  document.querySelectorAll("#bnav button").forEach((b) => b.classList.toggle("on", b.dataset.nav === navMode));
+  syncNav();
   $("#searchBox").classList.toggle("hidden", navMode !== "search");
 }
 $("#typeChips").addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b) return;
   setType(filter.type === b.dataset.t ? "" : b.dataset.t);
 });
+/* pastki menyu: Bosh sahifa faqat toza bosh sahifada yonadi */
+function syncNav() {
+  const homeOn = navMode === "home" && currentView === "catalog" && !anyFilter() && filter.sort === "new";
+  document.querySelectorAll("#bnav button").forEach((b) => b.classList.toggle("on",
+    b.dataset.nav === "home" ? homeOn : (b.dataset.nav === navMode && currentView !== "detail")));
+}
 function setType(t) {
   filter.type = t; filter.rooms = ""; filter.area = "";
   $("#fRooms").value = ""; $("#fArea").value = "";
@@ -1101,6 +1113,7 @@ const tagTxt = (e, x) => t(x) + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` ($
   (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
 function anyFilter() { return !!(filter.type || filter.region || filter.rooms || filter.area || filter.price || filter.q); }
 function renderList() {
+  syncNav();
   const list = filtered();
   const fav = filter.type === "__fav";
   $("#secTitle").textContent = t("Saqlanganlar");
@@ -1230,7 +1243,7 @@ function openDetail(id) {
     ${L.length || Rr.length || full.length ? `<div class="blk"><h3>${I("file-text")}${t("Asosiy ma'lumotlar")}</h3>
       ${L.length || Rr.length ? `<div class="kv"><div class="col">${L.map(kvrow).join("")}</div><div class="col">${Rr.map(kvrow).join("")}</div></div>` : ""}
       ${full.length ? `<div class="kv full">${full.map(kvrow).join("")}</div>` : ""}</div>` : ""}
-    ${kom.length ? `<div class="blk"><h3>${I("zap")}${t("Kommunikatsiya")}</h3><div class="caps">${kom.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
+    ${kom.length ? `<div class="blk"><h3>${I("zap")}${t("Kommunikatsiya")}</h3><div class="caps one">${kom.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
     ${rest.length ? `<div class="blk"><h3>${I("sofa")}${t("Sharoitlar")}</h3><div class="caps">${rest.map((x) => `<span>${esc(tagTxt(e, x))}</span>`).join("")}</div></div>` : ""}
     ${(e.atrofida || []).length ? `<div class="blk"><h3>${I("map-pin")}${t("Atrofida")}</h3><div class="caps">${e.atrofida.map((x) => `<span>${esc(t(x))}</span>`).join("")}</div></div>` : ""}
     ${e.tavsif ? `<div class="blk"><h3>${I("file-text")}${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
