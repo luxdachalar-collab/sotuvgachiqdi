@@ -468,6 +468,23 @@
   .filters .sel { padding-left: 9px; gap: 5px; }
   .filters select { font-size: clamp(12px, 3.3vw, 13.5px); }
   .cats button.on { background: var(--gold); border-color: var(--gold); color: #080A0C; box-shadow: none; }
+
+  /* ===== Ranglar: 1-dizayn (to'q ko'k) ===== */
+  :root { --bg: #081522; --bg2: #142536; --card: #101E2D; --line: #26394C; --sep: rgba(38,57,76,.9);
+    --gold: #079EFF; --gold2: #5CC2FF; --btn: #079EFF; --btn-text: #fff; --link: #5CC2FF; --hint: #8FA6BC; }
+  .logo .tk { color: #E8B94F !important; }
+  .gbadge, .cats button.on, .langsw button.on, .bnav .bdg, .seg button.on, .tags button.on, .pill.on, .fallback-btn,
+  .cbtn.primary, .photos .p .cover { color: #fff !important; }
+  .cbtn.primary .ci { color: #fff !important; }
+  .cbtn.primary small { color: rgba(255,255,255,.85) !important; }
+  .bnav button[data-nav="home"].on .lc path:last-child { stroke: var(--bg); }
+  .card .price { color: #fff; }
+  .card, .sel, .sort, .cats button, .bnav, .section { border-color: var(--line); }
+  .hero { background: linear-gradient(90deg, #081522 0%, rgba(8,21,34,.9) 30%, rgba(8,21,34,.25) 62%, rgba(8,21,34,.05) 100%),
+      linear-gradient(0deg, #081522 0%, rgba(8,21,34,0) 42%), url("hero.jpg") 78% center / auto 112% no-repeat, #081522; }
+  .bnav { background: rgba(8,21,34,.95); }
+  .langsw, .adminbtn { background: rgba(8,21,34,.8); }
+  .filters select option, .sort select option { background: #101E2D; }
 </style>
 </head>
 <body>
@@ -1452,9 +1469,9 @@ function syncMainButton() {
   mb.offClick(mainAction); mb.offClick(submitForm);
   if (currentView === "detail") {
     const e = items.find((x) => x.id === detailId);
-    mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : t("📞 Qiziqaman"), color: "#E8B94F", text_color: "#080A0C", is_visible: true }); mb.onClick(mainAction);
+    mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : t("📞 Qiziqaman"), color: "#079EFF", text_color: "#FFFFFF", is_visible: true }); mb.onClick(mainAction);
   } else if (currentView === "admin" && adminTab === "new") {
-    mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", color: "#E8B94F", text_color: "#080A0C", is_visible: true }); mb.onClick(submitForm);
+    mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", color: "#079EFF", text_color: "#FFFFFF", is_visible: true }); mb.onClick(submitForm);
   } else {
     mb.hide();
   }
@@ -1467,7 +1484,7 @@ $("#adminBtn").addEventListener("click", () => { haptic(); if (currentView === "
 /* ---------- Ishga tushirish ---------- */
 (async function init() {
   tg?.ready(); tg?.expand();
-  try { tg?.setHeaderColor("#080A0C"); tg?.setBackgroundColor("#080A0C"); tg?.setBottomBarColor?.("#080A0C"); } catch (_) { /* */ }
+  try { tg?.setHeaderColor("#081522"); tg?.setBackgroundColor("#081522"); tg?.setBottomBarColor?.("#081522"); } catch (_) { /* */ }
   hydrateIcons();
   translateStatic();
   document.querySelectorAll("#langSw button").forEach((b) => b.classList.toggle("on", b.dataset.l === LANG));

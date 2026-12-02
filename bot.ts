@@ -11,7 +11,7 @@ if (!SERVICE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
-const MINI_VER = "6"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
+const MINI_VER = "7"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
 const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
