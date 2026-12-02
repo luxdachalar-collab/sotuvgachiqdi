@@ -1527,8 +1527,8 @@ function shrink(file, max = 1600, q = 0.82) {
   });
 }
 $("#file").addEventListener("change", async (ev) => {
-  // Tanlash ketma-ketligini saqlash: tanlov oynasi ro'yxatni teskari beradi
-  const files = [...ev.target.files].reverse().slice(0, MAX_PHOTOS - photos.length);
+  // Tanlash ketma-ketligi saqlanadi: birinchi belgilangan rasm birinchi tushadi
+  const files = [...ev.target.files].slice(0, MAX_PHOTOS - photos.length);
   for (const f of files) {
     const blob = await shrink(f);
     photos.push({ blob, url: URL.createObjectURL(blob) });
