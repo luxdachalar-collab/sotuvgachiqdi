@@ -11,7 +11,7 @@ if (!SERVICE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
-const MINI_VER = "13"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
+const MINI_VER = "14"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
 const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
@@ -50,6 +50,7 @@ async function verifyInit(initData: string): Promise<any | null> {
   try { return JSON.parse(p.get("user") ?? "null"); } catch (_) { return null; }
 }
 
+const BOT_USERNAME = "uytaklif_bot";
 async function tg(method: string, body: Record<string, unknown>) {
   const r = await fetch(API + "/" + method, {
     method: "POST",
@@ -162,6 +163,19 @@ async function handle(u: any) {
     return tg("sendMessage", { chat_id: chat, text: "Sizning Telegram ID: " + from });
   }
 
+  // Ulashilgan post orqali kelgan: /start e123 -> e'lonni Mini App'da ochish tugmasi
+  const sp = text.match(/^\/start e(\d+)$/);
+  if (sp) {
+    let l0 = await getLang(from);
+    if (!l0) { l0 = m.from?.language_code === "ru" ? "ru" : "uz"; await setLang(from, l0); }
+    await tg("setChatMenuButton", { chat_id: chat, menu_button: { type: "web_app", text: TXT[l0].menuBtn, web_app: { url: miniUrl(l0) } } });
+    return tg("sendMessage", {
+      chat_id: chat,
+      text: l0 === "ru" ? "🏡 Нажмите кнопку ниже, чтобы открыть объявление 👇" : "🏡 E'lonni ochish uchun pastdagi tugmani bosing 👇",
+      reply_markup: { inline_keyboard: [[{ text: l0 === "ru" ? "🏠 Открыть объявление" : "🏠 E'lonni ochish", web_app: { url: miniUrl(l0, "&e=" + sp[1]) } }]] },
+    });
+  }
+
   const saved = await getLang(from);
   if (!saved || isTxt(text, "lang") || text === "/lang") {
     return tg("sendMessage", { chat_id: chat, text: "Tilni tanlang / Выберите язык 👇", reply_markup: langPicker });
@@ -228,6 +242,31 @@ async function pageToken(): Promise<string | null> {
 }
 
 const BASE_TAGS = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
+// Do'stga ulashish uchun qisqa post (Telegram rasm izohi 1024 belgigacha)
+function shareCaption(e: any, l: Lang): string {
+  const ru = l === "ru";
+  const L: string[] = [];
+  const price = e.narx != null ? (e.valyuta === "UZS" ? fmt(e.narx) + (ru ? " сум" : " so'm") : "$" + Number(e.narx).toLocaleString("en-US").replace(/,/g, " ")) : (ru ? "договорная" : "kelishiladi");
+  L.push(`🏡 <b>${esc(e.nomi || e.turi || "")}</b>`);
+  if (e.hudud) L.push(`📍 ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}`);
+  L.push(`💰 <b>${esc(price)}</b>`, "");
+  const row = (k: string, v: unknown) => { if (v !== null && v !== undefined && v !== "") L.push(`▫️ ${k}: ${esc(String(v))}`); };
+  row(ru ? "Комнаты" : "Xonalar", e.xonalar || e.yotoqxona);
+  row(ru ? "Площадь" : "Maydoni", e.maydon && `${e.maydon} ${e.maydon_birlik === "sotix" ? (ru ? "сот." : "sotix") : "m²"}`);
+  row(ru ? "Жилая площадь" : "Yashash maydoni", e.umumiy_maydon && `${e.umumiy_maydon} m²`);
+  row(ru ? "Этаж" : "Qavat", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
+  if (!e.qavat) row(ru ? "Этажность" : "Qavatlar soni", e.qavatlar_soni);
+  row(ru ? "Ремонт" : "Remont", e.remont);
+  const sh: string[] = e.sharoitlar || [];
+  const kom = sh.filter((t) => BASE_TAGS.includes(t));
+  const rest = sh.filter((t) => !BASE_TAGS.includes(t));
+  if (kom.length) L.push("", "⚡️ " + esc(kom.join(", ")));
+  if (rest.length) L.push("✅ " + esc(rest.join(", ")));
+  if (e.telefon) L.push("", `📞 ${esc(e.telefon)}`);
+  let out = L.join("\n");
+  if (out.length > 1000) out = out.slice(0, 997) + "…";
+  return out;
+}
 function socialCaption(e: any): string {
   const L: string[] = [];
   const turi = String(e.turi || "");
@@ -411,6 +450,23 @@ async function api(req: Request, name: string) {
       await tg("sendMessage", { chat_id: user.id, text: TXT[l].interest(e.id), reply_markup: contactKeyboard(l) });
     }
     return json({ ok: true });
+  }
+
+  if (name === "share") {
+    // E'lonni do'stga POST ko'rinishida ulashish (rasm + izoh + tugma) — Telegram shareMessage
+    const l: Lang = (await getLang(user.id)) ?? (body.lang === "ru" ? "ru" : "uz");
+    const id = Number(body.id);
+    const { data: e } = await db.from("elonlar").select("*").eq("id", id).eq("holat", "faol").maybeSingle();
+    if (!e) return json({ error: "notfound" }, 404);
+    const photo = (e.rasmlar || [])[0];
+    const btn = { inline_keyboard: [[{ text: l === "ru" ? "🏠 Подробнее" : "🏠 Batafsil ko'rish", url: `https://t.me/${BOT_USERNAME}?start=e${e.id}` }]] };
+    const caption = shareCaption(e, l);
+    const result = photo
+      ? { type: "photo", id: "e" + e.id + "_" + Date.now(), photo_url: photo, thumbnail_url: photo, caption, parse_mode: "HTML", reply_markup: btn }
+      : { type: "article", id: "e" + e.id + "_" + Date.now(), title: e.nomi || e.turi, input_message_content: { message_text: caption, parse_mode: "HTML" }, reply_markup: btn };
+    const r = await tg("savePreparedInlineMessage", { user_id: user.id, result, allow_user_chats: true, allow_bot_chats: true, allow_group_chats: true, allow_channel_chats: true });
+    if (!r?.ok) return json({ error: r?.description || "share" }, 500);
+    return json({ ok: true, id: r.result.id });
   }
 
   if (name === "call") {

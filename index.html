@@ -1202,6 +1202,10 @@ async function loadList() {
     const d = await r.json();
     items = d.items || [];
     if (Array.isArray(d.items)) { listLoaded = true; pruneFavs(); renderChips(); }
+    const sp = params.get("e") || String(tg?.initDataUnsafe?.start_param || "").replace(/^e/, "");
+    if (sp && !window.__openedShared && items.some((x) => x.id === Number(sp))) {
+      window.__openedShared = true; renderList(); openDetail(Number(sp)); return;
+    }
   } catch (e) {
     $("#list").innerHTML = LANG === "ru" ? `<div class="empty"><b>${I("x")}</b>Проблема с интернетом. Попробуйте ещё раз.</div>`
       : `<div class="empty"><b>${I("x")}</b>Internet bilan muammo. Qayta urinib ko'ring.</div>`;
@@ -1265,7 +1269,7 @@ function openDetail(id) {
       <button class="cbtnr" id="dBack" aria-label="Orqaga">${I("chevron-left")}</button>
       <div class="dlogo"><b>UY<span>TAKLIF</span></b><small>${t("Ko'chmas mulk savdosi")}</small></div>
       <div class="rbtns"><button class="cbtnr heart ${fav ? "on" : ""}" id="dFav" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button>
-        <button class="cbtnr" id="dMore" aria-label="Menu">${I("ellipsis")}</button></div>
+        <button class="cbtnr" id="dMore" aria-label="Ulashish">${I("send")}</button></div>
     </div>
     <div class="gmain" id="gmain" style="background-image:url('${esc(photos[0] || "")}')">
       ${photos.length ? `<span class="gc">${I("images")}<span id="gcount">1/${photos.length}</span></span><span class="gx">${I("expand")}</span>` : ""}
@@ -1325,17 +1329,24 @@ function openDetail(id) {
   packCaps();
 }
 function shareListing(e) {
+  haptic();
+  // Yangi Telegram: e'lon do'stga POST bo'lib boradi (rasm + ma'lumot + "Batafsil" tugmasi)
+  if (inTelegram && tg?.shareMessage && tg.isVersionAtLeast?.("8.0")) {
+    call("share", { id: e.id, lang: LANG })
+      .then((d) => tg.shareMessage(d.id, (sent) => { if (sent) tg.HapticFeedback?.notificationOccurred?.("success"); }))
+      .catch(() => shareLink(e));
+    return;
+  }
+  shareLink(e);
+}
+// Eski usul (havola) — faqat zaxira
+function shareLink(e) {
   const text = [cardTitle(e), t(e.hudud || ""), money(e.narx, e.valyuta)].filter(Boolean).join(" · ");
-  const url = "https://t.me/uytaklif_bot";
-  const go = () => {
-    const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
-    if (tg?.openTelegramLink && inTelegram) tg.openTelegramLink(link);
-    else if (navigator.share) navigator.share({ text, url }).catch(() => {});
-    else window.open(link, "_blank");
-  };
-  if (tg?.showPopup && inTelegram) {
-    tg.showPopup({ message: text, buttons: [{ id: "share", type: "default", text: t("Ulashish") }, { type: "cancel" }] }, (b) => { if (b === "share") go(); });
-  } else go();
+  const url = "https://t.me/uytaklif_bot?start=e" + e.id;
+  const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  if (tg?.openTelegramLink && inTelegram) tg.openTelegramLink(link);
+  else if (navigator.share) navigator.share({ text, url }).catch(() => {});
+  else window.open(link, "_blank");
 }
 
 function mainAction() {
