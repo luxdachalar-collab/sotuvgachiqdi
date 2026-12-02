@@ -485,6 +485,70 @@
   .bnav { background: rgba(8,21,34,.95); }
   .langsw, .adminbtn { background: rgba(8,21,34,.8); }
   .filters select option, .sort select option { background: #101E2D; }
+
+  /* ===== E'lon sahifasi (3-dizayn tuzilishi, ko'k ranglar) ===== */
+  #vDetail { padding: 2px 12px 0; }
+  #vDetail .section { display: none; }
+  .dtop { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; margin: 6px 0 10px; }
+  .dtop .rbtns { display: flex; gap: 8px; }
+  .cbtnr { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: #fff;
+    display: flex; align-items: center; justify-content: center; padding: 0; }
+  .cbtnr .lc { width: 21px; height: 21px; }
+  .cbtnr.heart.on .lc { fill: var(--gold); stroke: var(--gold); }
+  .dlogo { text-align: center; line-height: 1.05; }
+  .dlogo b { font-size: 24px; font-weight: 900; letter-spacing: -.3px; color: #fff; }
+  .dlogo b span { color: #E8B94F; }
+  .dlogo small { display: block; font-size: 12px; color: var(--hint); margin-top: 2px; }
+  .gmain { position: relative; aspect-ratio: 16 / 10.2; border-radius: 20px; background: var(--bg2) center / cover no-repeat; overflow: hidden; cursor: zoom-in; }
+  .gmain .gc { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; background: rgba(8,21,34,.72);
+    color: #fff; font-weight: 700; font-size: 14px; padding: 6px 11px; border-radius: 14px; }
+  .gmain .gc .lc { width: 17px; height: 17px; }
+  .gmain .gx { position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 12px; background: rgba(8,21,34,.72);
+    color: #fff; display: flex; align-items: center; justify-content: center; }
+  .gmain .gx .lc { width: 19px; height: 19px; }
+  .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 8px; }
+  .thumbs button { aspect-ratio: 1.45; border-radius: 11px; border: 2px solid transparent; padding: 0; background: var(--bg2) center / cover no-repeat; }
+  .thumbs button.on { border-color: var(--gold); }
+  .thumbs .plus { background: var(--bg2); color: var(--gold2); font-weight: 800; font-size: 17px; border-color: var(--line); }
+  .dhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin-top: 14px; }
+  .dchips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .tchip { display: inline-flex; align-items: center; gap: 5px; background: var(--gold); color: #fff; font-size: 13px; font-weight: 600; padding: 4px 11px; border-radius: 14px; }
+  .tchip .lc { width: 15px; height: 15px; }
+  .idchip { border: 1.5px solid var(--line); color: #fff; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 14px; }
+  .dtitle { font-size: 22px; font-weight: 800; color: #fff; margin: 6px 0 0; line-height: 1.2; }
+  .dloc { display: flex; align-items: center; gap: 6px; color: var(--hint); font-size: 15px; margin-top: 4px; }
+  .dloc .lc { width: 18px; height: 18px; }
+  .pcap { background: var(--gold); color: #fff; font-weight: 800; font-size: 21px; padding: 10px 16px; border-radius: 26px; white-space: nowrap; }
+  .blk { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 13px 14px; margin-top: 10px; }
+  .blk h3 { margin: 0 0 9px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #fff; text-transform: none; letter-spacing: 0; }
+  .blk h3 .lc { width: 21px; height: 21px; color: var(--gold2); }
+  .stats { display: grid; padding: 12px 4px; }
+  .stats > div { text-align: center; padding: 0 4px; min-width: 0; }
+  .stats > div + div { border-left: 1px solid var(--line); }
+  .stats .lc { width: 25px; height: 25px; color: var(--gold2); margin: 0 auto 4px; stroke-width: 1.8; }
+  .stats b { display: block; font-size: 16.5px; font-weight: 800; color: #fff; white-space: nowrap; }
+  .stats small { display: block; font-size: 12px; color: var(--hint); line-height: 1.2; }
+  .kv { display: grid; grid-template-columns: 1fr 1fr; }
+  .kv .col + .col { border-left: 1px solid var(--line); padding-left: 12px; }
+  .kv .col:first-child { padding-right: 12px; }
+  .kv .r { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(38,57,76,.7); font-size: 14px; }
+  .kv .r:last-child { border-bottom: 0; }
+  .kv .r span { color: var(--hint); }
+  .kv .r b { text-align: right; font-weight: 700; color: #fff; }
+  .kv.full { grid-template-columns: 1fr; margin-top: 2px; border-top: 1px solid rgba(38,57,76,.7); }
+  .caps { display: flex; flex-wrap: wrap; gap: 8px; }
+  .caps span { display: inline-flex; align-items: center; gap: 7px; background: var(--bg2); border: 1px solid var(--line); border-radius: 18px;
+    padding: 7px 13px; font-size: 14px; color: #fff; }
+  .caps .lc { width: 18px; height: 18px; color: var(--gold2); stroke-width: 1.8; }
+  .desc { white-space: pre-wrap; font-size: 14.5px; color: #DCE7F2; }
+  .favbig { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 13px;
+    border: 1.5px solid var(--gold); border-radius: 26px; background: transparent; color: var(--gold2); font-weight: 700; font-size: 17px; }
+  .favbig .lc { width: 23px; height: 23px; }
+  .favbig.on .lc { fill: var(--gold); stroke: var(--gold); }
+  .callbig { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin-top: 10px; padding: 14px;
+    border: 0; border-radius: 26px; background: var(--gold); color: #fff; font-weight: 800; font-size: 19px; }
+  .callbig .lc { width: 23px; height: 23px; }
+  @media (max-width: 360px) { .pcap { font-size: 18px; padding: 9px 13px; } .dtitle { font-size: 20px; } .stats b { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -669,7 +733,8 @@ const RU = {
   "✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.": "✅ Спасибо! Наш оператор скоро свяжется с вами.",
   "Iltimos, e'lonni Telegram bot orqali oching.": "Пожалуйста, откройте объявление через Telegram-бот.",
   "✅ So'rovingiz qabul qilindi!\nBot chatiga raqamingizni yuboring — operatorimiz tez orada bog'lanadi.": "✅ Заявка принята!\nОтправьте свой номер в чат бота — оператор скоро свяжется с вами.",
-  Xatolik: "Ошибка", "So'nggi e'lonlar": "Последние объявления", "Barchasini ko'rish": "Смотреть все",
+  Xatolik: "Ошибка", "Asosiy ma'lumotlar": "Основная информация", Yotoqxona: "Спальни", Sharoitlar: "Удобства",
+  Ulashish: "Поделиться", xona: "комн.", "yashash maydoni": "жилая площадь", maydon: "участок", qavat: "этаж.", Qiziqaman: "Интересует", "So'nggi e'lonlar": "Последние объявления", "Barchasini ko'rish": "Смотреть все",
   "Biz bilan bog'lanish": "Связаться с нами", Sanuzellar: "Санузлы", Kafe: "Кафе", Restoran: "Ресторан", Dorixona: "Аптека", "Aylanma yo'l": "Кольцевая дорога",
 };
 const t = (x) => (LANG === "ru" && RU[x] != null ? RU[x] : x);
@@ -773,12 +838,21 @@ const LC = {
   send: '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
   smartphone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  ellipsis: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  expand: '<path d="m21 21-6-6m6 6v-4.8m0 4.8h-4.8"/><path d="M3 16.2V21m0 0h4.8M3 21l6-6"/><path d="M21 7.8V3m0 0h-4.8M21 3l-6 6"/><path d="M3 7.8V3m0 0h4.8M3 3l6 6"/>',
+  "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  bath: '<path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
   sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
 };
 const I = (n) => `<svg class="lc" viewBox="0 0 24 24" aria-hidden="true">${LC[n] || LC.check}</svg>`;
 const TYPE_IC = { Kvartira: "building-2", Hovli: "house", Dacha: "tent", Yer: "sprout", Noturar: "store" };
 const TAG_IC = {
-  Gaz: "flame", Svet: "zap", Suv: "droplet", Kanalizatsiya: "droplet", Parking: "parking", Lift: "arrow-up-down", "Qo'riqlash": "shield",
+  Gaz: "flame", Svet: "zap", Suv: "droplet", Kanalizatsiya: "bath", Kafe: "coffee", Restoran: "utensils", Dorixona: "pill", "Aylanma yo'l": "route", Parking: "parking", Lift: "arrow-up-down", "Qo'riqlash": "shield",
   Mebel: "sofa", WiFi: "wifi", "Ochiq basseyn": "waves", "Yopiq basseyn": "waves", Manzara: "mountain", "Sauna: Turk": "thermometer",
   "Sauna: Fin": "thermometer", "Mangal / Barbeku": "flame", "Ko'mir kotel": "flame", "Teplovoy nasos": "thermometer", "Moyli kotel": "flame",
   Maktab: "school", "Bog'cha": "school", Magazin: "cart", "Yevro remont": "sparkles", "O'rta remont": "sparkles", "Karobka holatda": "building",
@@ -1085,55 +1159,111 @@ async function loadList() {
 /* ---------- E'lon sahifasi ---------- */
 const seqNo = (e) => [...items].sort((a, b) => a.id - b.id).findIndex((x) => x.id === e.id) + 1;
 let detailId = null;
+let galIdx = 0;
 function openDetail(id) {
   const e = items.find((x) => x.id === id); if (!e) return;
-  detailId = id;
+  detailId = id; galIdx = 0;
   const photos = e.rasmlar || [];
-  const rows = [
-    ["Turi", t(e.turi)], ["Hudud", t(e.hudud)], ["Manzil", e.manzil], ["Mo'ljal", e.moljal], ["Xonalar", e.xonalar],
-    ["Yotoqxonalar", e.yotoqxona], ["Mehmonxona", e.mehmonxona], ["Sanuzellar", e.sanuzel],
-    ["Yashash maydoni", e.umumiy_maydon ? Number(e.umumiy_maydon) + " m²" : ""],
-    ["Eni", e.eni ? Number(e.eni) + " m" : ""], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""],
-    ["Maydon", area(e)], ["Qavat", e.qavat ? (isNum(e.qavat) ? e.qavat + (LANG === "ru" ? "" : "-qavat") : e.qavat) : ""],
-    ["Qavatlar soni", e.qavatlar_soni], ["Remonti", e.remont ? t(e.remont) : ""], ["E'lon raqami", "#" + seqNo(e)],
-  ].filter(([, v]) => v);
+  const R = LANG === "ru";
+  // 4 ta asosiy ko'rsatkich
+  const st = [];
+  const rm = e.xonalar || (e.yotoqxona ? Number(e.yotoqxona) + Number(e.mehmonxona || 0) : "");
+  if (rm) st.push(["bed", rm, t("xona")]);
+  const m2 = e.umumiy_maydon ? Number(e.umumiy_maydon) : (e.maydon_birlik !== "sotix" && e.maydon ? Number(e.maydon) : 0);
+  if (m2) st.push(["area", m2 + " m²", t("yashash maydoni")]);
+  if (e.maydon_birlik === "sotix" && e.maydon) st.push(["land", area(e), t("maydon")]);
+  if (e.eni && e.uzunasi) st.push(["area", `${Number(e.eni)}×${Number(e.uzunasi)}`, R ? "м" : "m"]);
+  if (e.qavat) st.push(["building", e.qavatlar_soni && isNum(e.qavat) ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat, t("qavat")]);
+  else if (e.qavatlar_soni) st.push(["building", e.qavatlar_soni, t("qavat")]);
+  const stats = st.slice(0, 4);
+  // asosiy ma'lumotlar: ikki ustun
+  const L = [["Yotoqxona", e.yotoqxona], ["Mehmonxona", e.mehmonxona], ["Isitish tizimi", (e.isitish || []).map(t).join(", ")],
+    ["Xonalar", e.yotoqxona ? "" : e.xonalar], ["Eni", e.eni ? Number(e.eni) + " m" : ""]].filter(([, v]) => v !== "" && v != null);
+  const Rr = [["Qavatlar soni", e.qavatlar_soni], ["Sanuzellar", e.sanuzel], ["Remonti", e.remont ? t(e.remont) : ""],
+    ["Qavat", e.qavat && e.qavatlar_soni ? "" : e.qavat], ["Uzunasi", e.uzunasi ? Number(e.uzunasi) + " m" : ""]].filter(([, v]) => v !== "" && v != null);
+  const full = [["Manzil", e.manzil], ["Mo'ljal", e.moljal]].filter(([, v]) => v);
+  const kvrow = ([k, v]) => `<div class="r"><span>${t(k)}</span><b>${esc(v)}</b></div>`;
+  const sh = e.sharoitlar || [];
+  const kom = sh.filter((x) => BASE.includes(x));
+  const rest = sh.filter((x) => !BASE.includes(x));
+  const thumbs = photos.length > 1 ? photos.slice(0, photos.length > 6 ? 5 : 6) : [];
+  const extra = photos.length > 6 ? photos.length - 5 : 0;
+  const fav = favs.has(e.id);
   $("#vDetail").innerHTML = `
-    <div class="gwrap">
-      <div class="gallery" id="gal">${photos.map((p, i) => `<img src="${esc(p)}" data-i="${i}" loading="lazy" alt="">`).join("")}</div>
-      ${photos.length > 1 ? `<span class="gcount" id="gcount">1 / ${photos.length}</span>` : ""}
+    <div class="dtop">
+      <button class="cbtnr" id="dBack" aria-label="Orqaga">${I("chevron-left")}</button>
+      <div class="dlogo"><b>UY<span>TAKLIF</span></b><small>${t("Ko'chmas mulk savdosi")}</small></div>
+      <div class="rbtns"><button class="cbtnr heart ${fav ? "on" : ""}" id="dFav" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button>
+        <button class="cbtnr" id="dMore" aria-label="Menu">${I("ellipsis")}</button></div>
     </div>
-    <div class="section">
-      ${e.nomi ? `<div class="nm">${esc(e.nomi)}</div>` : ""}
-      <div class="price">${money(e.narx, e.valyuta)}</div>
-      <div class="specs">${esc([line1(e), line2(e)].filter(Boolean).join(" · "))}</div>
-      <div class="place">${esc([t(e.hudud || ""), e.manzil].filter(Boolean).join(", "))}</div>
+    <div class="gmain" id="gmain" style="background-image:url('${esc(photos[0] || "")}')">
+      ${photos.length ? `<span class="gc">${I("images")}<span id="gcount">1/${photos.length}</span></span><span class="gx">${I("expand")}</span>` : ""}
     </div>
-    <div class="section"><h3>${t("Ma'lumotlar")}</h3>
-      ${rows.map(([k, v]) => `<div class="row"><span>${t(k)}</span><span>${esc(v)}</span></div>`).join("")}
+    ${thumbs.length ? `<div class="thumbs" id="thumbs">${thumbs.map((p, i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-i="${i}" style="background-image:url('${esc(p)}')"></button>`).join("")}${extra ? `<button type="button" class="plus" data-i="5">+${extra}</button>` : ""}</div>` : ""}
+    <div class="dhead">
+      <div>
+        <div class="dchips"><span class="tchip">${I(TYPE_IC[e.turi] || "house")}${esc(t(e.turi))}</span><span class="idchip">ID/${String(seqNo(e)).padStart(2, "0")}</span></div>
+        <h1 class="dtitle">${esc(cardTitle(e))}</h1>
+        ${e.hudud ? `<div class="dloc">${I("map-pin")}${esc(t(e.hudud))}</div>` : ""}
+      </div>
+      <div class="pcap">${money(e.narx, e.valyuta)}</div>
     </div>
-    ${(e.sharoitlar || []).some((t) => BASE.includes(t)) ? `<div class="section"><h3>${t("Kommunikatsiya")}</h3><div class="vtags">${e.sharoitlar.filter((t) => BASE.includes(t)).map((t) => `<span>${tagI(t)}${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.sharoitlar || []).some((t) => !BASE.includes(t)) ? `<div class="section"><h3>${t("Sharoitlari")}</h3><div class="vtags">${e.sharoitlar.filter((t) => !BASE.includes(t)).map((t) => `<span>${tagI(t)}${esc(tagTxt(e, t))}</span>`).join("")}</div></div>` : ""}
-    ${(e.isitish || []).length ? `<div class="section"><h3>${t("Isitish tizimi")}</h3><div class="vtags">${e.isitish.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
-    ${(e.atrofida || []).length ? `<div class="section"><h3>${t("Atrofida")}</h3><div class="vtags">${e.atrofida.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
-    ${e.tavsif ? `<div class="section"><h3>${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
-    <div class="section">${e.telefon ? `<h3>${t("Aloqa")}</h3><div class="row"><span>${t("Telefon")}</span><span>${esc(prettyPhone(e.telefon))}</span></div>` : ""}
-      <button class="favbtn heart ${favs.has(e.id) ? "on" : ""}" id="favBtn">${I("heart")}<span>${favs.has(e.id) ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button></div>
-    ${inTelegram ? "" : `<button class="fallback-btn" id="intFallback">${e.telefon ? prettyPhone(e.telefon) : t("📞 Qiziqaman").replace("📞 ", "")}</button>`}
-    <div style="height:20px"></div>`;
-  const gal = $("#gal");
-  if (gal && photos.length > 1) gal.addEventListener("scroll", () => {
-    const i = Math.round(gal.scrollLeft / gal.clientWidth) + 1;
-    $("#gcount").textContent = `${i} / ${photos.length}`;
+    ${stats.length ? `<div class="blk stats" style="grid-template-columns:repeat(${stats.length},1fr)">${stats.map(([ic, v, l]) => `<div>${I(ic)}<b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>` : ""}
+    ${L.length || Rr.length || full.length ? `<div class="blk"><h3>${I("file-text")}${t("Asosiy ma'lumotlar")}</h3>
+      ${L.length || Rr.length ? `<div class="kv"><div class="col">${L.map(kvrow).join("")}</div><div class="col">${Rr.map(kvrow).join("")}</div></div>` : ""}
+      ${full.length ? `<div class="kv full">${full.map(kvrow).join("")}</div>` : ""}</div>` : ""}
+    ${kom.length ? `<div class="blk"><h3>${I("zap")}${t("Kommunikatsiya")}</h3><div class="caps">${kom.map((x) => `<span>${tagI(x)}${esc(t(x))}</span>`).join("")}</div></div>` : ""}
+    ${rest.length ? `<div class="blk"><h3>${I("sofa")}${t("Sharoitlar")}</h3><div class="caps">${rest.map((x) => `<span>${esc(tagTxt(e, x))}</span>`).join("")}</div></div>` : ""}
+    ${(e.atrofida || []).length ? `<div class="blk"><h3>${I("map-pin")}${t("Atrofida")}</h3><div class="caps">${e.atrofida.map((x) => `<span>${esc(t(x))}</span>`).join("")}</div></div>` : ""}
+    ${e.tavsif ? `<div class="blk"><h3>${I("file-text")}${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
+    <button class="favbig heart ${fav ? "on" : ""}" id="favBtn">${I("heart")}<span>${fav ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button>
+    <button class="callbig" id="callBtn">${e.telefon ? I("phone") + `<span>${esc(prettyPhone(e.telefon))}</span>` : `<span>${t("Qiziqaman")}</span>`}</button>
+    <div style="height:16px"></div>`;
+  const setG = (i) => {
+    galIdx = i;
+    $("#gmain").style.backgroundImage = `url('${photos[i]}')`;
+    if ($("#gcount")) $("#gcount").textContent = `${i + 1}/${photos.length}`;
+    document.querySelectorAll("#thumbs button").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === i && !b.classList.contains("plus")));
+  };
+  $("#thumbs")?.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-i]"); if (!b) return;
+    haptic();
+    if (b.classList.contains("plus")) return openViewer(photos, 5);
+    setG(Number(b.dataset.i));
   });
-  $("#intFallback")?.addEventListener("click", mainAction);
-  gal?.addEventListener("click", (ev) => { const im = ev.target.closest("img[data-i]"); if (im) openViewer(photos, Number(im.dataset.i)); });
-  $("#favBtn").addEventListener("click", () => {
-    toggleFav(id);
+  // asosiy rasmni surish
+  let sx = null;
+  $("#gmain").addEventListener("touchstart", (ev) => { sx = ev.touches[0].clientX; }, { passive: true });
+  $("#gmain").addEventListener("touchend", (ev) => {
+    if (sx == null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 40 && photos.length > 1) { setG((galIdx + (dx < 0 ? 1 : -1) + photos.length) % photos.length); gmainSwiped = true; }
+  });
+  let gmainSwiped = false;
+  $("#gmain").addEventListener("click", () => { if (gmainSwiped) { gmainSwiped = false; return; } if (photos.length) openViewer(photos, galIdx); });
+  $("#dBack").addEventListener("click", () => { haptic(); show("catalog"); });
+  const syncFav = () => {
     const on = favs.has(id);
-    $("#favBtn").classList.toggle("on", on);
+    $("#dFav").classList.toggle("on", on); $("#favBtn").classList.toggle("on", on);
     $("#favBtn span").textContent = on ? t("Saqlangan") : t("Saqlab qo'yish");
-  });
+  };
+  $("#dFav").addEventListener("click", () => { toggleFav(id); syncFav(); });
+  $("#favBtn").addEventListener("click", () => { toggleFav(id); syncFav(); });
+  $("#callBtn").addEventListener("click", mainAction);
+  $("#dMore").addEventListener("click", () => shareListing(e));
   show("detail");
+}
+function shareListing(e) {
+  const text = [cardTitle(e), t(e.hudud || ""), money(e.narx, e.valyuta)].filter(Boolean).join(" · ");
+  const url = "https://t.me/uytaklif_bot";
+  const go = () => {
+    const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+    if (tg?.openTelegramLink && inTelegram) tg.openTelegramLink(link);
+    else if (navigator.share) navigator.share({ text, url }).catch(() => {});
+    else window.open(link, "_blank");
+  };
+  if (tg?.showPopup && inTelegram) {
+    tg.showPopup({ message: text, buttons: [{ id: "share", type: "default", text: t("Ulashish") }, { type: "cancel" }] }, (b) => { if (b === "share") go(); });
+  } else go();
 }
 
 function mainAction() {
@@ -1469,7 +1599,7 @@ function syncMainButton() {
   mb.offClick(mainAction); mb.offClick(submitForm);
   if (currentView === "detail") {
     const e = items.find((x) => x.id === detailId);
-    mb.setParams({ text: e?.telefon ? "📞 " + prettyPhone(e.telefon) : t("📞 Qiziqaman"), color: "#079EFF", text_color: "#FFFFFF", is_visible: true }); mb.onClick(mainAction);
+    mb.hide();
   } else if (currentView === "admin" && adminTab === "new") {
     mb.setParams({ text: editId ? "💾 O'zgarishlarni saqlash" : "✅ E'lonni joylash", color: "#079EFF", text_color: "#FFFFFF", is_visible: true }); mb.onClick(submitForm);
   } else {
