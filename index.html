@@ -1517,6 +1517,8 @@ $("#photos").addEventListener("click", (ev) => {
 // Kompyuter: sichqoncha bilan ushlab suriladi. Telefon: ~0.35 s bosib turib, keyin suriladi.
 let drag = null, dragClickBlock = 0;
 function dragStart(tile, x, y) {
+  if (drag) dragEnd();
+  if (!tile.isConnected) return;
   const r = tile.getBoundingClientRect();
   const idx = Number(tile.dataset.pi);
   const fl = document.createElement("div");
@@ -1528,6 +1530,15 @@ function dragStart(tile, x, y) {
   try { tg?.disableVerticalSwipes?.(); } catch (_) { /* */ }
   haptic("medium");
   markGhost();
+}
+function relabelPhotos() {
+  [...$("#photos").querySelectorAll(".p[data-pi]")].forEach((el, i) => {
+    el.dataset.pi = i;
+    const x = el.querySelector("button[data-i]"); if (x) x.dataset.i = i;
+    el.querySelector(".no").textContent = i + 1;
+    el.querySelector(".cover, .mv")?.remove();
+    el.insertAdjacentHTML("beforeend", i === 0 ? `<span class="cover">Muqova</span>` : `<button type="button" class="mv" data-mv="${i}" title="Oldinga">◀</button>`);
+  });
 }
 function markGhost() {
   document.querySelectorAll("#photos .p").forEach((el) => el.classList.toggle("ghost", drag && Number(el.dataset.pi) === drag.idx));
@@ -1542,13 +1553,18 @@ function dragMove(x, y) {
   if (j === drag.idx) return;
   const [it] = photos.splice(drag.idx, 1);
   photos.splice(j, 0, it);
+  // DOM qayta chizilmaydi (barmoq ostidagi element saqlanadi) — faqat joyi ko'chiriladi
+  const box = $("#photos"), nodes = [...box.querySelectorAll(".p[data-pi]")];
+  const me = nodes[drag.idx];
+  box.insertBefore(me, j > drag.idx ? nodes[j].nextSibling : nodes[j]);
   drag.idx = j;
-  renderPhotos(); markGhost();
+  relabelPhotos(); markGhost();
   try { tg?.HapticFeedback?.selectionChanged?.(); } catch (_) { /* */ }
 }
 function dragEnd() {
+  document.querySelectorAll(".drag-float").forEach((el) => el.remove());
   if (!drag) return;
-  drag.fl.remove(); drag = null;
+  drag = null;
   document.body.classList.remove("dragging");
   try { tg?.enableVerticalSwipes?.(); } catch (_) { /* */ }
   dragClickBlock = Date.now() + 400;
