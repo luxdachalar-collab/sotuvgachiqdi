@@ -225,7 +225,7 @@ async function graph(method: string, path: string, params: Record<string, unknow
   }
   const r = await fetch(u, init);
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.error) throw new Error(d.error?.error_user_msg || d.error?.message || "Meta xatosi " + r.status);
+  if (!r.ok || d.error) throw new Error(String(d.error?.error_user_msg || d.error?.message || "Meta xatosi " + r.status).replace(/EAA[A-Za-z0-9]+/g, "EAA…"));
   return d;
 }
 
@@ -233,7 +233,8 @@ async function graph(method: string, path: string, params: Record<string, unknow
 async function pageToken(): Promise<string | null> {
   const { data } = await db.from("bot_sozlamalar").select("qiymat").eq("kalit", "fb_page_token").maybeSingle();
   if (data?.qiymat) return data.qiymat;
-  const userTok = Deno.env.get("META_USER_TOKEN");
+  // Nusxalashda qo'shilib qolgan ortiqcha matnni kesamiz (faqat kalitning o'zi qoladi)
+  const userTok = (Deno.env.get("META_USER_TOKEN") ?? "").trim().split(/\s+/)[0] || null;
   if (!userTok) return null;
   const d = await graph("GET", `/${FB_PAGE_ID}`, { fields: "access_token", access_token: userTok });
   if (!d.access_token) return null;
@@ -699,7 +700,7 @@ Deno.serve(async (req) => {
         const ig = await graph("GET", `/${IG_USER_ID}`, { fields: "username", access_token: tok });
         return Response.json({ ok: true, page: pg.name, instagram: ig.username });
       } catch (e) {
-        return Response.json({ ok: false, error: (e as Error).message });
+        return Response.json({ ok: false, error: (e as Error).message.replace(/EAA[A-Za-z0-9]+/g, "EAA…") });
       }
     }
     if (url.searchParams.has("setup")) {
