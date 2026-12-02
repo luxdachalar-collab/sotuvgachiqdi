@@ -187,6 +187,175 @@ async function handle(u: any) {
   return welcome(chat, from, l);
 }
 
+
+// ---------- Facebook / Instagram ----------
+const GRAPH = "https://graph.facebook.com/v21.0";
+const FB_PAGE_ID = "1383644534843450";
+const IG_USER_ID = "17841461095583192";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const later = (p: Promise<unknown>) => {
+  const er = (globalThis as any).EdgeRuntime;
+  if (er?.waitUntil) er.waitUntil(p.catch((e) => console.error(e))); else p.catch((e) => console.error(e));
+};
+
+async function graph(method: string, path: string, params: Record<string, unknown> = {}) {
+  const u = new URL(GRAPH + path);
+  const init: RequestInit = { method };
+  if (method === "GET" || method === "DELETE") {
+    for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
+  } else {
+    const f = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) f.set(k, typeof v === "string" ? v : JSON.stringify(v));
+    init.body = f;
+  }
+  const r = await fetch(u, init);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw new Error(d.error?.error_user_msg || d.error?.message || "Meta xatosi " + r.status);
+  return d;
+}
+
+// Sahifa kaliti: bir marta foydalanuvchi kalitidan olinadi va bazada saqlanadi (muddatsiz)
+async function pageToken(): Promise<string | null> {
+  const { data } = await db.from("bot_sozlamalar").select("qiymat").eq("kalit", "fb_page_token").maybeSingle();
+  if (data?.qiymat) return data.qiymat;
+  const userTok = Deno.env.get("META_USER_TOKEN");
+  if (!userTok) return null;
+  const d = await graph("GET", `/${FB_PAGE_ID}`, { fields: "access_token", access_token: userTok });
+  if (!d.access_token) return null;
+  await db.from("bot_sozlamalar").upsert({ kalit: "fb_page_token", qiymat: d.access_token });
+  return d.access_token;
+}
+
+const BASE_TAGS = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
+function socialCaption(e: any): string {
+  const L: string[] = [];
+  const turi = String(e.turi || "");
+  L.push(`🏡 ${e.nomi ? e.nomi + " — " : ""}${turi} sotiladi${e.hudud ? ", " + e.hudud : ""}`);
+  L.push(`💰 Narxi: ${e.narx != null ? (e.valyuta === "UZS" ? fmt(e.narx) + " so'm" : "$" + Number(e.narx).toLocaleString("en-US")) : "kelishiladi"}`);
+  L.push("");
+  const row = (k: string, v: unknown) => { if (v !== null && v !== undefined && v !== "") L.push(`▫️ ${k}: ${v}`); };
+  row("Manzil", e.manzil);
+  row("Mo'ljal", e.moljal);
+  row("Xonalar", e.xonalar);
+  row("Yotoqxonalar", e.yotoqxona);
+  row("Mehmonxona", e.mehmonxona);
+  row("Sanuzellar", e.sanuzel);
+  row("Maydoni", e.maydon && `${e.maydon} ${e.maydon_birlik === "sotix" ? "sotix" : "m²"}`);
+  row("Yashash maydoni", e.umumiy_maydon && `${e.umumiy_maydon} m²`);
+  row("Qavat", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
+  if (!e.qavat) row("Qavatlar soni", e.qavatlar_soni);
+  row("Remonti", e.remont);
+  if (e.isitish?.length) row("Isitish", e.isitish.join(", "));
+  const sh: string[] = e.sharoitlar || [];
+  const kom = sh.filter((t) => BASE_TAGS.includes(t));
+  const rest = sh.filter((t) => !BASE_TAGS.includes(t)).map((t) =>
+    t + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") + (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : ""));
+  if (kom.length) L.push("", "⚡️ Kommunikatsiya: " + kom.join(", "));
+  if (rest.length) L.push("", "✅ Sharoitlari: " + rest.join(", "));
+  if (e.atrofida?.length) L.push("📍 Atrofida: " + e.atrofida.join(", "));
+  if (e.tavsif) L.push("", String(e.tavsif).trim());
+  L.push("", `📞 ${e.telefon || ""}`, "🤖 Barcha e'lonlar: @uytaklif_bot");
+  const tag = (x: string) => "#" + String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
+  L.push("", ["#uytaklif", "#kochmasmulk", "#uysotiladi", tag(turi) + "sotiladi", e.hudud ? tag(e.hudud) : "", "#bostonliq", "#toshkent"].filter((x) => x.length > 1).join(" "));
+  return L.join("\n").slice(0, 2150);
+}
+
+async function fbPublish(e: any, tok: string) {
+  const photos: string[] = (e.rasmlar || []).slice(0, 10);
+  const message = socialCaption(e);
+  if (photos.length <= 1) {
+    const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url: photos[0], caption: message, access_token: tok });
+    return { post_id: d.post_id || d.id };
+  }
+  const ids: string[] = [];
+  for (const url of photos) {
+    const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url, published: "false", access_token: tok });
+    ids.push(d.id);
+  }
+  const d = await graph("POST", `/${FB_PAGE_ID}/feed`, {
+    message, attached_media: ids.map((id) => ({ media_fbid: id })), access_token: tok,
+  });
+  return { post_id: d.id };
+}
+
+async function igWait(id: string, tok: string) {
+  for (let i = 0; i < 20; i++) {
+    const d = await graph("GET", `/${id}`, { fields: "status_code", access_token: tok });
+    if (d.status_code === "FINISHED") return;
+    if (d.status_code === "ERROR" || d.status_code === "EXPIRED") throw new Error("Instagram rasmni qabul qilmadi (" + d.status_code + ")");
+    await sleep(2000);
+  }
+  throw new Error("Instagram javob bermadi");
+}
+
+async function igPublish(e: any, tok: string) {
+  const photos: string[] = (e.rasmlar || []).slice(0, 10);
+  const caption = socialCaption(e);
+  let creation: string;
+  if (photos.length === 1) {
+    creation = (await graph("POST", `/${IG_USER_ID}/media`, { image_url: photos[0], caption, access_token: tok })).id;
+  } else {
+    const kids: string[] = [];
+    for (const url of photos) {
+      const d = await graph("POST", `/${IG_USER_ID}/media`, { image_url: url, is_carousel_item: "true", access_token: tok });
+      kids.push(d.id);
+    }
+    for (const k of kids) await igWait(k, tok);
+    creation = (await graph("POST", `/${IG_USER_ID}/media`, { media_type: "CAROUSEL", children: kids.join(","), caption, access_token: tok })).id;
+  }
+  await igWait(creation, tok);
+  const pub = await graph("POST", `/${IG_USER_ID}/media_publish`, { creation_id: creation, access_token: tok });
+  let permalink = "";
+  try { permalink = (await graph("GET", `/${pub.id}`, { fields: "permalink", access_token: tok })).permalink || ""; } catch (_) { /* */ }
+  return { media_id: pub.id, permalink };
+}
+
+async function setJoy(id: number, j: Record<string, unknown>) {
+  await db.from("elonlar").update({ joylangan: j }).eq("id", id);
+}
+
+// E'lonni ijtimoiy tarmoqlarga moslash: kerak bo'lsa joylash, olib tashlash yoki yangilash
+async function syncSocial(id: number, mode: "publish" | "update" | "remove") {
+  const { data: e } = await db.from("elonlar").select("*").eq("id", id).maybeSingle();
+  if (!e && mode !== "remove") return;
+  const tok = await pageToken().catch(() => null);
+  if (!tok) return;
+  const joy: any = { ...(e?.joylangan || {}) };
+  const want: string[] = mode === "remove" || e?.holat !== "faol" ? [] : (e?.platformalar || []);
+  const report: string[] = [];
+  const title = `#${id}${e?.nomi ? " " + e.nomi : ""}`;
+
+  // Facebook
+  try {
+    if (joy.fb && !want.includes("Facebook")) {
+      await graph("DELETE", `/${joy.fb.post_id}`, { access_token: tok }).catch(() => {});
+      delete joy.fb; report.push("📘 Facebook'dan o'chirildi");
+    } else if (joy.fb && mode === "update") {
+      await graph("POST", `/${joy.fb.post_id}`, { message: socialCaption(e), access_token: tok });
+      report.push("📘 Facebook'da yangilandi");
+    } else if (!joy.fb && want.includes("Facebook")) {
+      joy.fb = await fbPublish(e, tok);
+      report.push(`📘 Facebook'ga joylandi: https://facebook.com/${joy.fb.post_id}`);
+    }
+  } catch (err) { report.push("⚠️ Facebook: " + (err as Error).message); }
+
+  // Instagram (matnni API orqali o'zgartirib bo'lmaydi — yangilanganda qayta joylanadi)
+  try {
+    if (joy.ig && (!want.includes("Instagram") || mode === "update")) {
+      await graph("DELETE", `/${joy.ig.media_id}`, { access_token: tok }).catch(() => {});
+      delete joy.ig;
+      if (!want.includes("Instagram")) report.push("📸 Instagram'dan o'chirildi");
+    }
+    if (!joy.ig && want.includes("Instagram")) {
+      joy.ig = await igPublish(e, tok);
+      report.push(`📸 Instagram'ga ${mode === "update" ? "qayta " : ""}joylandi${joy.ig.permalink ? ": " + joy.ig.permalink : ""}`);
+    }
+  } catch (err) { report.push("⚠️ Instagram: " + (err as Error).message); }
+
+  if (e) await setJoy(id, joy);
+  if (report.length) await notifyAdmins(`🌐 <b>E'lon ${esc(title)}</b>\n` + report.map(esc).join("\n"));
+}
+
 // ---------- Mini App API ----------
 const num = (v: unknown) => {
   if (v == null || v === "") return null;
@@ -255,6 +424,7 @@ async function api(req: Request, name: string) {
     if (!STATUSES.includes(holat)) return json({ error: "holat" }, 400);
     const { error } = await db.from("elonlar").update({ holat }).eq("id", Number(body.id));
     if (error) return json({ error: error.message }, 500);
+    later(syncSocial(Number(body.id), "update"));
     return json({ ok: true });
   }
 
@@ -310,6 +480,7 @@ async function api(req: Request, name: string) {
       row.holat = "faol";
       const { data, error } = await db.from("elonlar").insert(row).select("id").single();
       if (error) return json({ error: error.message }, 500);
+      later(syncSocial(data.id, "publish"));
       return json({ ok: true, id: data.id });
     }
     const id = Number(form.get("id"));
@@ -319,13 +490,23 @@ async function api(req: Request, name: string) {
     if (error) return json({ error: error.message }, 500);
     const removed = (old.rasmlar || []).filter((u: string) => !urls.includes(u) && u.startsWith(prefix));
     if (removed.length) await db.storage.from(BUCKET).remove(removed.map((u: string) => decodeURIComponent(u.slice(prefix.length))));
+    later(syncSocial(id, "update"));
     return json({ ok: true, id });
   }
 
   if (name === "delete") {
     const id = Number(body.id);
-    const { data: old } = await db.from("elonlar").select("rasmlar").eq("id", id).maybeSingle();
+    const { data: old } = await db.from("elonlar").select("rasmlar,joylangan").eq("id", id).maybeSingle();
     if (!old) return json({ error: "E'lon topilmadi" }, 404);
+    if (old.joylangan?.fb || old.joylangan?.ig) {
+      const tok = await pageToken().catch(() => null);
+      if (tok) {
+        const done: string[] = [];
+        if (old.joylangan.fb) { await graph("DELETE", `/${old.joylangan.fb.post_id}`, { access_token: tok }).then(() => done.push("📘 Facebook")).catch(() => {}); }
+        if (old.joylangan.ig) { await graph("DELETE", `/${old.joylangan.ig.media_id}`, { access_token: tok }).then(() => done.push("📸 Instagram")).catch(() => {}); }
+        if (done.length) await notifyAdmins(`🗑 E'lon #${id} o'chirildi: ${done.join(", ")}`);
+      }
+    }
     await db.from("qiziqishlar").delete().eq("elon_id", id);
     const { error } = await db.from("elonlar").delete().eq("id", id);
     if (error) return json({ error: error.message }, 500);
@@ -354,6 +535,18 @@ Deno.serve(async (req) => {
   }
 
   if (req.method === "GET") {
+    if (url.searchParams.has("meta")) {
+      // Facebook/Instagram ulanishini tekshirish (kalitlarni ko'rsatmaydi)
+      try {
+        const tok = await pageToken();
+        if (!tok) return Response.json({ ok: false, error: "META_USER_TOKEN topilmadi" });
+        const pg = await graph("GET", `/${FB_PAGE_ID}`, { fields: "name", access_token: tok });
+        const ig = await graph("GET", `/${IG_USER_ID}`, { fields: "username", access_token: tok });
+        return Response.json({ ok: true, page: pg.name, instagram: ig.username });
+      } catch (e) {
+        return Response.json({ ok: false, error: (e as Error).message });
+      }
+    }
     if (url.searchParams.has("setup")) {
       const hook = SUPABASE_URL + "/functions/v1/sotuv-bot";
       const res = await tg("setWebhook", {

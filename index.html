@@ -630,7 +630,7 @@
       <label class="f"><span>Tavsif</span><textarea class="in" name="tavsif" placeholder="Ta'mir, hujjatlar, jihozlar, qulayliklar…"></textarea></label>
       <label class="f"><span>📞 Telefon raqam (e'londa hammaga ko'rinadi)</span><input class="in" name="telefon" type="tel" placeholder="+998 90 123 45 67"></label>
       <div class="f"><span>Qayerga joylansin</span><div class="tags" data-name="platformalar" data-multi="1"></div>
-        <div class="note">Telegram botda har doim chiqadi. OLX — yordamchi robot paneli orqali. Instagram va Facebook ulanganidan keyin avtomatik chiqadi.</div></div>
+        <div class="note">Telegram botda har doim chiqadi. Instagram va Facebook'ga avtomatik joylanadi (natija botga keladi). OLX — yordamchi robot paneli orqali.</div></div>
       <button type="submit" class="fallback-btn" id="submitFallback">E'lonni joylash</button>
     </form>
 
@@ -1347,10 +1347,14 @@ function shrink(file, max = 1600, q = 0.82) {
   return new Promise((res) => {
     const img = new Image();
     img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
+      // Instagram faqat 4:5 dan 1.91:1 gacha nisbatni qabul qiladi — chetidan ozgina qirqamiz
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (sw / sh < 0.8) { const nh = Math.round(sw / 0.8); sy = Math.round((sh - nh) / 2); sh = nh; }
+      else if (sw / sh > 1.91) { const nw = Math.round(sh * 1.91); sx = Math.round((sw - nw) / 2); sw = nw; }
+      const k = Math.min(1, max / Math.max(sw, sh));
       const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+      c.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
       c.toBlob((b) => res(b || file), "image/jpeg", q);
       URL.revokeObjectURL(img.src);
     };
