@@ -206,7 +206,7 @@ async function handle(u: any) {
 // ---------- Facebook / Instagram ----------
 const GRAPH = "https://graph.facebook.com/v21.0";
 const FB_PAGE_ID = "1383644534843450";
-const IG_USER_ID = "17841461095583192";
+const IG_USER_ID = "17841432936107937"; // @uy.taklif
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const later = (p: Promise<unknown>) => {
   const er = (globalThis as any).EdgeRuntime;
