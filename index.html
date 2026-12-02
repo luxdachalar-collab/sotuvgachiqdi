@@ -141,6 +141,16 @@
   .photos .add { aspect-ratio: 1; border-radius: 10px; border: 2px dashed var(--sep); display: flex; align-items: center;
     justify-content: center; font-size: 28px; color: var(--hint); cursor: pointer; }
   .note { font-size: 12px; color: var(--hint); margin-top: 4px; }
+  .dsheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+  .dsheet .box { width: 100%; max-width: 520px; background: #0d1b2a; border-radius: 18px 18px 0 0; padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .dsheet h4 { margin: 0 0 4px; font-size: 17px; color: #fff; }
+  .dsheet p { margin: 0 0 12px; font-size: 13px; color: var(--hint); }
+  .dsheet button { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 8px; padding: 13px 14px;
+    border-radius: 12px; border: 1px solid rgba(146,146,146,.35); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 700; }
+  .dsheet button small { font-weight: 500; color: var(--hint); font-size: 12px; }
+  .dsheet button:disabled { opacity: .45; }
+  .dsheet button.red { background: #b3261e; border-color: #b3261e; }
+  .dsheet button.cancel { justify-content: center; background: transparent; }
   .mine { display: flex; gap: 10px; background: var(--card); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
   .mine .th { width: 72px; height: 72px; border-radius: 10px; background: var(--sep) center/cover; flex: none; }
   .mine .info { flex: 1; min-width: 0; }
@@ -1656,7 +1666,19 @@ async function submitForm() {
   const order = photos.map((p) => (p.remote ? "r:" + p.remote : "n:" + n++));
   photos.filter((p) => !p.remote).forEach((p, i) => fd.append("photos", p.blob, `photo${i}.jpg`));
   fd.set("order", JSON.stringify(order));
-  if (editId) fd.set("id", editId);
+  if (editId) {
+    fd.set("id", editId);
+    // Avval chiqqan platforma belgilangan bo'lsa — "Qaytadan qo'yaymi?"
+    const old = mineItems.find((x) => x.id === editId) || {};
+    const j = old.joylangan || {}, tarix = j.tarix || {};
+    const qayta = [];
+    for (const [p, k] of [["Instagram", "ig"], ["Facebook", "fb"]]) {
+      if (picked.platformalar.has(p) && (tarix[k] || j[k])) {
+        if (await askYesNo(`Bu e'lon ${p}'ga avval qo'yilgan. Qaytadan qo'yaymi?`)) qayta.push(p);
+      }
+    }
+    fd.set("qayta", JSON.stringify(qayta));
+  }
   sending = true; tg?.MainButton.showProgress(); $("#submitFallback").disabled = true;
   try {
     const r = await fetch(`${API}?api=${editId ? "update" : "create"}`, { method: "POST", body: fd });
@@ -1768,18 +1790,53 @@ function startEdit(e) {
   openTab("new"); syncEditUi();
 }
 $("#editCancel").addEventListener("click", () => { haptic(); resetForm(); openTab("mine"); });
+// O'chirish oynasi: Instagram / Facebook / Bot / Hammasidan
 function askDelete(id) {
-  const msg = `E'lon #${id} butunlay o'chirilsinmi?\nRasmlari ham o'chadi, buni qaytarib bo'lmaydi.`;
-  const go = async (ok) => {
-    if (!ok) return;
-    try {
-      await call("delete", { id });
-      haptic("heavy");
-      if (editId === id) resetForm();
-      loadMine(); loadList();
-    } catch (e) { alertMsg("Xatolik: " + e.message); }
-  };
-  if (tg?.showConfirm && inTelegram) tg.showConfirm(msg, go); else go(confirm(msg));
+  const e = mineItems.find((x) => x.id === id) || {};
+  const j = e.joylangan || {};
+  const sheet = document.createElement("div");
+  sheet.className = "dsheet";
+  const st = (on) => on ? "<small>joylangan</small>" : "<small>joylanmagan</small>";
+  sheet.innerHTML = `<div class="box">
+    <h4>🗑 E'lon #${id} — qayerdan o'chiraylik?</h4>
+    <p>Bitta tarmoqdan o'chirilsa, e'lon botda qoladi.</p>
+    <button data-d="instagram" ${j.ig ? "" : "disabled"}>📸 Instagram ${st(!!j.ig)}</button>
+    <button data-d="facebook" ${j.fb ? "" : "disabled"}>📘 Facebook ${st(!!j.fb)}</button>
+    <button data-d="bot">🤖 Bot <small>Instagram va Facebook'da qoladi</small></button>
+    <button data-d="all" class="red">🗑 Hammasidan <small style="color:#fff">IG + FB + bot</small></button>
+    <button class="cancel" data-d="">Bekor qilish</button></div>`;
+  document.body.appendChild(sheet);
+  haptic();
+  const close = () => sheet.remove();
+  sheet.addEventListener("click", (ev) => {
+    if (ev.target === sheet) return close();
+    const b = ev.target.closest("button[data-d]"); if (!b || b.disabled) return;
+    const d = b.dataset.d; close();
+    if (!d) return;
+    const run = async () => {
+      try {
+        const r = await call("delete", { id, joylar: [d] });
+        haptic("heavy");
+        const names = { Instagram: "Instagram", Facebook: "Facebook" };
+        if (r.fail?.length) alertMsg(`⚠️ ${r.fail.map((p) => names[p] || p).join(", ")}'dan o'chirib bo'lmadi. Postni ilovaning o'zida o'chiring.`);
+        else if (d === "instagram" || d === "facebook") alertMsg(`✅ ${d === "instagram" ? "Instagram" : "Facebook"}'dan o'chirildi. E'lon botda qoldi.`);
+        if ((d === "bot" || d === "all") && editId === id) resetForm();
+        loadMine(); loadList();
+      } catch (err) { alertMsg("Xatolik: " + err.message); }
+    };
+    if (d === "bot" || d === "all") {
+      const msg = d === "all" ? `E'lon #${id} Instagram, Facebook va botdan o'chirilsinmi?\nBuni qaytarib bo'lmaydi.` : `E'lon #${id} botdan o'chirilsinmi?\nRasmlari ham o'chadi, buni qaytarib bo'lmaydi.`;
+      if (tg?.showConfirm && inTelegram) tg.showConfirm(msg, (ok) => ok && run()); else if (confirm(msg)) run();
+    } else run();
+  });
+}
+// "Ha / Yo'q" savoli (Telegram oynasi yoki brauzer confirm)
+function askYesNo(message) {
+  return new Promise((res) => {
+    if (tg?.showPopup && inTelegram) {
+      tg.showPopup({ title: "Qayta joylash", message, buttons: [{ id: "yes", type: "default", text: "Ha" }, { id: "no", type: "default", text: "Yo'q" }] }, (b) => res(b === "yes"));
+    } else res(confirm(message));
+  });
 }
 
 /* ---------- Ko'rinishlar va Telegram tugmalari ---------- */
