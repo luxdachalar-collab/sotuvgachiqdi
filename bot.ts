@@ -706,8 +706,23 @@ Deno.serve(async (req) => {
       const menu = await tg("setChatMenuButton", {
         menu_button: { type: "web_app", text: "🏠 Uylar", web_app: { url: MINI_URL + "?v=" + MINI_VER } },
       });
+      // Bo'sh chatdagi salomlashish (UZ — asosiy, RU — ruscha telefonlar uchun)
+      const descUz = "👋 Assalomu alaykum! Uy Taklif botiga xush kelibsiz.\n\n" +
+        "🏡 Bo'stonliq va Chorvoq hududida sotiladigan dacha, hovli, kvartira va yer uchastkalari — bir joyda.\n\n" +
+        "✅ Rasmlar, narxlar va barcha ma'lumotlar\n✅ Saqlab qo'yish va do'stga ulashish\n✅ Bir tugma bilan sotuvchiga qo'ng'iroq\n\n" +
+        "Boshlash uchun pastdagi tugmani bosing 👇";
+      const descRu = "👋 Здравствуйте! Добро пожаловать в бот Uy Taklif.\n\n" +
+        "🏡 Дачи, дома, квартиры и участки на продажу в Бостанлыке и Чарваке — в одном месте.\n\n" +
+        "✅ Фото, цены и все подробности\n✅ Сохранение и отправка друзьям\n✅ Звонок продавцу в одно касание\n\n" +
+        "Чтобы начать, нажмите кнопку ниже 👇";
+      const desc = [
+        await tg("setMyDescription", { description: descUz }),
+        await tg("setMyDescription", { description: descRu, language_code: "ru" }),
+        await tg("setMyShortDescription", { short_description: "🏡 Bo'stonliq va Chorvoqda sotiladigan uylar va dachalar" }),
+        await tg("setMyShortDescription", { short_description: "🏡 Дома и дачи на продажу в Бостанлыке и Чарваке", language_code: "ru" }),
+      ].map((r) => r?.ok);
       const me = await tg("getMe", {});
-      return Response.json({ bot: me?.result?.username ?? null, admins: ADMIN_IDS.length, webhook: res, menu });
+      return Response.json({ bot: me?.result?.username ?? null, admins: ADMIN_IDS.length, webhook: res, menu, desc });
     }
     return new Response("ok");
   }
