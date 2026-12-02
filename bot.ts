@@ -351,95 +351,91 @@ async function setJoy(id: number, j: Record<string, unknown>) {
   await db.from("elonlar").update({ joylangan: j }).eq("id", id);
 }
 
-// E'lonni ijtimoiy tarmoqlarga moslash: kerak bo'lsa joylash, olib tashlash yoki yangilash
-async function syncSocial(id: number, mode: "publish" | "update" | "remove") {
-  // "publish" faqat navbat (autopost) chaqiradi; "update"/"remove" faqat avval chiqqan postlarga tegadi
+// ---------- Ijtimoiy tarmoqlar: joylash / o'chirish ----------
+// joylangan = { ig?: {media_id, permalink}, fb?: {post_id}, tarix?: {ig?: vaqt, fb?: vaqt}, lock?: vaqt, xato?: son }
+// "tarix" — platformaga qachondir chiqqanini eslab qoladi (post o'chirilsa ham), shunda avtomatik qayta chiqmaydi.
+const SOCIAL = ["Instagram", "Facebook"];
+const KEY: Record<string, "ig" | "fb"> = { Instagram: "ig", Facebook: "fb" };
+const LABEL: Record<string, string> = { Instagram: "📸 Instagram", Facebook: "📘 Facebook" };
+const wasPosted = (j: any, p: string) => !!(j?.tarix?.[KEY[p]] || j?.[KEY[p]]);
+// Belgilangan, lekin hali hech qachon chiqmagan platformalar
+const pending = (e: any) => (e.platformalar || []).filter((p: string) => SOCIAL.includes(p) && !wasPosted(e.joylangan, p));
+const locked = (j: any) => !!(j?.lock && Date.now() - Date.parse(j.lock) < 10 * 60 * 1000);
+
+async function publishTo(id: number, plats: string[]) {
   const { data: e } = await db.from("elonlar").select("*").eq("id", id).maybeSingle();
-  if (!e && mode !== "remove") return;
+  if (!e) return;
   const tok = await pageToken().catch(() => null);
   if (!tok) return;
-  const joy: any = { ...(e?.joylangan || {}) };
-  const want: string[] = mode === "remove" || e?.holat !== "faol" ? [] : (e?.platformalar || []);
+  const joy: any = { ...(e.joylangan || {}) };
+  joy.tarix = { ...(joy.tarix || {}) };
   const report: string[] = [];
-  const title = `#${id}${e?.nomi ? " " + e.nomi : ""}`;
-
-  // Facebook
-  try {
-    if (joy.fb && !want.includes("Facebook")) {
-      await graph("DELETE", `/${joy.fb.post_id}`, { access_token: tok }).catch(() => {});
-      delete joy.fb; report.push("📘 Facebook'dan o'chirildi");
-    } else if (joy.fb && mode === "update") {
-      await graph("POST", `/${joy.fb.post_id}`, { message: socialCaption(e), access_token: tok });
-      report.push("📘 Facebook'da yangilandi");
-    } else if (!joy.fb && want.includes("Facebook") && mode === "publish") {
-      joy.fb = await fbPublish(e, tok);
-      await setJoy(id, joy); // darhol saqlanadi — keyingi qadam uzilsa ham Facebook takror chiqmaydi
-      report.push(`📘 Facebook'ga joylandi: https://facebook.com/${joy.fb.post_id}`);
+  for (const p of plats) {
+    const k = KEY[p];
+    try {
+      joy[k] = p === "Instagram" ? await igPublish(e, tok) : await fbPublish(e, tok);
+      joy.tarix[k] = new Date().toISOString();
+      await setJoy(id, joy); // har bir platformadan keyin darhol saqlanadi — uzilsa ham takror chiqmaydi
+      const link = p === "Instagram" ? joy.ig.permalink : `https://facebook.com/${joy.fb.post_id}`;
+      report.push(`${LABEL[p]}'ga joylandi${link ? ": " + link : ""}`);
+    } catch (err) {
+      joy.xato = (joy.xato || 0) + 1;
+      report.push(`⚠️ ${LABEL[p]}: ${(err as Error).message}`);
     }
-  } catch (err) { report.push("⚠️ Facebook: " + (err as Error).message); }
+  }
+  delete joy.lock;
+  await setJoy(id, joy);
+  if (report.length) await notifyAdmins(`🌐 <b>E'lon #${id}${e.nomi ? " " + esc(e.nomi) : ""}</b>\n` + report.map(esc).join("\n"));
+}
 
-  // Instagram (matnni API orqali o'zgartirib bo'lmaydi — yangilanganda qayta joylanadi)
-  try {
-    // Har bir e'lon Instagram'ga faqat bir marta chiqadi (qayta joylanmaydi)
-    if (joy.ig && !want.includes("Instagram")) {
-      await graph("DELETE", `/${joy.ig.media_id}`, { access_token: tok }).catch(() => {});
-      delete joy.ig;
-      report.push("📸 Instagram'dan o'chirildi");
+// Postlarni tarmoqlardan o'chirish ("tarix" saqlanadi). Natija: o'chganlar va xatolar ro'yxati
+async function removeFrom(id: number, plats: string[]) {
+  const { data: e } = await db.from("elonlar").select("joylangan").eq("id", id).maybeSingle();
+  const joy: any = { ...(e?.joylangan || {}) };
+  const done: string[] = [], fail: string[] = [];
+  const tok = await pageToken().catch(() => null);
+  for (const p of plats) {
+    const k = KEY[p], post = joy[k];
+    if (!post) continue;
+    if (!tok) { fail.push(p); continue; }
+    try {
+      await graph("DELETE", "/" + (k === "ig" ? post.media_id : post.post_id), { access_token: tok });
+      delete joy[k]; done.push(p);
+    } catch (err) {
+      // Post qo'lda o'chirilgan bo'lsa — baribir yo'q deb hisoblaymiz
+      if (/does not exist|cannot be loaded/i.test((err as Error).message)) { delete joy[k]; done.push(p); }
+      else fail.push(p);
     }
-    if (!joy.ig && want.includes("Instagram") && mode === "publish") {
-      joy.ig = await igPublish(e, tok);
-      report.push(`📸 Instagram'ga joylandi${joy.ig.permalink ? ": " + joy.ig.permalink : ""}`);
-    }
-  } catch (err) { report.push("⚠️ Instagram: " + (err as Error).message); }
-
-  if (e && mode === "publish") joy.navbat = new Date().toISOString(); // navbatdan chiqdi — qayta chiqmaydi
+  }
   if (e) await setJoy(id, joy);
-  if (report.length) await notifyAdmins(`🌐 <b>E'lon ${esc(title)}</b>\n` + report.map(esc).join("\n"));
+  return { done, fail };
 }
 
 // ---------- Avto-post navbati (kuniga 5 mahal: 08, 15, 18, 21, 00 — Toshkent) ----------
-const SOCIAL = ["Instagram", "Facebook"];
 async function queueList() {
   const { data } = await db.from("elonlar").select("id,nomi,turi,platformalar,joylangan").eq("holat", "faol").order("id", { ascending: true });
-  return (data || []).filter((e: any) =>
-    (e.platformalar || []).some((p: string) => SOCIAL.includes(p)) && !posted(e.joylangan) && (e.joylangan?.xato || 0) < 3);
-}
-function posted(j: any): boolean {
-  const n = String(j?.navbat || "");
-  if (!n) return false;
-  // Jarayon uzilib qolgan bo'lsa (30 daqiqadan oshgan, hech narsa chiqmagan) — qayta navbatga
-  if (n.startsWith("jarayonda:") && !j.ig && !j.fb) return Date.now() - Date.parse(n.slice(10)) < 30 * 60 * 1000;
-  return true;
+  return (data || []).filter((e: any) => pending(e).length && !locked(e.joylangan) && (e.joylangan?.xato || 0) < 3);
 }
 // SINOV REJIMI: true bo'lsa e'lon jadvalni kutmasdan darhol chiqadi.
 // Jadvalga qaytish: false qiling va cron'ni qayta yoqing (08:00, 15:00, 18:00, 21:00, 00:00).
 const INSTANT = true;
-async function autopost(onlyId?: number) {
-  const q = await queueList();
-  if (!q.length) return; // navbat bo'sh — yangi e'lon kutiladi
+// onlyId — aniq bir e'lon; extra — "Qaytadan qo'yaymi? → Ha" deyilgan platformalar
+async function autopost(onlyId?: number, extra: string[] = []) {
   if (!(await pageToken().catch(() => null))) return; // Meta ulanmagan — navbatga tegmaymiz
-  const e: any = onlyId ? q.find((x: any) => x.id === onlyId) : q[0];
-  if (!e) return;
-  // Bir vaqtda ikki marta chiqib ketmasligi uchun oldindan belgilaymiz
-  await setJoy(e.id, { ...(e.joylangan || {}), navbat: "jarayonda:" + new Date().toISOString() });
-  try {
-    await syncSocial(e.id, "publish");
-    const { data: after } = await db.from("elonlar").select("joylangan").eq("id", e.id).maybeSingle();
-    const j: any = after?.joylangan || {};
-    const ok = (e.platformalar || []).filter((p: string) => SOCIAL.includes(p)).every((p: string) => p === "Instagram" ? j.ig : j.fb);
-    if (!ok) {
-      // Xato bo'ldi — keyingi mahalda qayta urinadi (3 martagacha)
-      j.xato = (j.xato || 0) + 1;
-      if (j.ig || j.fb) { /* qisman chiqdi — qayta chiqarmaymiz */ } else delete j.navbat;
-      await setJoy(e.id, j);
-    }
-  } catch (err) {
-    console.error(err);
-    const j: any = { ...(e.joylangan || {}) }; j.xato = (j.xato || 0) + 1; delete j.navbat;
-    await setJoy(e.id, j);
-    await notifyAdmins(`⚠️ Avto-post xatosi (e'lon #${e.id}): ${esc((err as Error).message)}`);
+  let e: any;
+  if (onlyId) {
+    const { data } = await db.from("elonlar").select("id,nomi,turi,platformalar,joylangan,holat").eq("id", onlyId).maybeSingle();
+    if (!data || data.holat !== "faol") return;
+    e = data;
+  } else {
+    e = (await queueList())[0];
+    if (!e) return; // navbat bo'sh — yangi e'lon kutiladi
   }
-  if (!onlyId && q.length - 1 === 0) await notifyAdmins("📭 Avto-post navbati bo'shadi. Yangi e'lon qo'shilsa, keyingi mahalda chiqadi.");
+  const plats = [...new Set([...pending(e), ...extra.filter((p) => SOCIAL.includes(p) && (e.platformalar || []).includes(p))])];
+  if (!plats.length || locked(e.joylangan)) return;
+  await setJoy(e.id, { ...(e.joylangan || {}), lock: new Date().toISOString() }); // ikki marta chiqib ketmasligi uchun
+  await publishTo(e.id, plats);
+  if (!onlyId && !(await queueList()).length) await notifyAdmins("📭 Avto-post navbati bo'shadi. Yangi e'lon qo'shilsa, keyingi mahalda chiqadi.");
 }
 async function cronKey(): Promise<string | null> {
   const { data } = await db.from("bot_sozlamalar").select("qiymat").eq("kalit", "cron_key").maybeSingle();
@@ -561,7 +557,8 @@ async function api(req: Request, name: string) {
     if (!STATUSES.includes(holat)) return json({ error: "holat" }, 400);
     const { error } = await db.from("elonlar").update({ holat }).eq("id", Number(body.id));
     if (error) return json({ error: error.message }, 500);
-    later(syncSocial(Number(body.id), "update").then(() => INSTANT ? autopost(Number(body.id)) : undefined));
+    // Sotildi / yashirildi — postlar tarmoqlardan olinadi; qayta faol bo'lsa avtomatik qayta chiqmaydi
+    later(holat !== "faol" ? removeFrom(Number(body.id), SOCIAL).then(() => undefined) : INSTANT ? autopost(Number(body.id)) : Promise.resolve());
     return json({ ok: true });
   }
 
@@ -630,30 +627,36 @@ async function api(req: Request, name: string) {
     if (error) return json({ error: error.message }, 500);
     const removed = (old.rasmlar || []).filter((u: string) => !urls.includes(u) && u.startsWith(prefix));
     if (removed.length) await db.storage.from(BUCKET).remove(removed.map((u: string) => decodeURIComponent(u.slice(prefix.length))));
-    later(syncSocial(id, "update").then(() => INSTANT ? autopost(id) : undefined));
+    // "Qaytadan qo'yaymi? → Ha" deyilgan platformalar darhol qayta chiqadi (eski post ham qoladi)
+    const qayta = arr(form.get("qayta")).filter((p) => SOCIAL.includes(p));
+    if (qayta.length || INSTANT) later(autopost(id, qayta));
     return json({ ok: true, id });
   }
 
   if (name === "delete") {
+    // joylar: ["instagram"] | ["facebook"] | ["bot"] | ["all"] (eski ilova uchun — bo'sh bo'lsa "all")
     const id = Number(body.id);
-    const { data: old } = await db.from("elonlar").select("rasmlar,joylangan").eq("id", id).maybeSingle();
+    const joylar: string[] = Array.isArray(body.joylar) && body.joylar.length ? body.joylar.map(String) : ["all"];
+    const all = joylar.includes("all");
+    const { data: old } = await db.from("elonlar").select("rasmlar,platformalar").eq("id", id).maybeSingle();
     if (!old) return json({ error: "E'lon topilmadi" }, 404);
-    if (old.joylangan?.fb || old.joylangan?.ig) {
-      const tok = await pageToken().catch(() => null);
-      if (tok) {
-        const done: string[] = [];
-        if (old.joylangan.fb) { await graph("DELETE", `/${old.joylangan.fb.post_id}`, { access_token: tok }).then(() => done.push("📘 Facebook")).catch(() => {}); }
-        if (old.joylangan.ig) { await graph("DELETE", `/${old.joylangan.ig.media_id}`, { access_token: tok }).then(() => done.push("📸 Instagram")).catch(() => {}); }
-        if (done.length) await notifyAdmins(`🗑 E'lon #${id} o'chirildi: ${done.join(", ")}`);
-      }
+    const plats = all ? SOCIAL : SOCIAL.filter((p) => joylar.includes(p.toLowerCase()));
+    const { done, fail } = plats.length ? await removeFrom(id, plats) : { done: [], fail: [] };
+    if (!all && !joylar.includes("bot")) {
+      // Faqat tarmoqdan: "Qayerga joylansin"dagi shu belgi ham olib tashlanadi (muvaffaqiyatli o'chganlari)
+      const left = (old.platformalar || []).filter((p: string) => !done.includes(p) && !(plats.includes(p) && !fail.includes(p)));
+      await db.from("elonlar").update({ platformalar: left }).eq("id", id);
+      if (done.length) await notifyAdmins(`🗑 E'lon #${id}: ${done.map((p) => LABEL[p]).join(", ")}'dan o'chirildi`);
+      return json({ ok: true, done, fail });
     }
+    if (done.length) await notifyAdmins(`🗑 E'lon #${id}: ${done.map((p) => LABEL[p]).join(", ")}'dan o'chirildi`);
     await db.from("qiziqishlar").delete().eq("elon_id", id);
     const { error } = await db.from("elonlar").delete().eq("id", id);
     if (error) return json({ error: error.message }, 500);
     const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
     const paths = (old.rasmlar || []).filter((u: string) => u.startsWith(prefix)).map((u: string) => decodeURIComponent(u.slice(prefix.length)));
     if (paths.length) await db.storage.from(BUCKET).remove(paths);
-    return json({ ok: true });
+    return json({ ok: true, done, fail });
   }
 
   return json({ error: "unknown" }, 404);
