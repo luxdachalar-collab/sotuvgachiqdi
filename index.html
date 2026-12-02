@@ -518,6 +518,11 @@
   .dtitle { font-size: 22px; font-weight: 800; color: #fff; margin: 6px 0 0; line-height: 1.2; }
   .dloc { display: flex; align-items: center; gap: 6px; color: var(--hint); font-size: 15px; margin-top: 4px; }
   .dloc .lc { width: 18px; height: 18px; }
+  .pcol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .sharebtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: #fff;
+    font: inherit; font-weight: 700; font-size: 14px; padding: 7px 14px; border-radius: 20px; cursor: pointer; }
+  .sharebtn .lc { width: 17px; height: 17px; }
+  .sharebtn:active { transform: scale(.96); }
   .pcap { background: var(--gold); color: #fff; font-weight: 800; font-size: 21px; padding: 10px 16px; border-radius: 26px; white-space: nowrap; }
   .blk { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 13px 14px; margin-top: 10px; }
   .blk h3 { margin: 0 0 9px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #fff; text-transform: none; letter-spacing: 0; }
@@ -1268,8 +1273,7 @@ function openDetail(id) {
     <div class="dtop">
       <button class="cbtnr" id="dBack" aria-label="Orqaga">${I("chevron-left")}</button>
       <div class="dlogo"><b>UY<span>TAKLIF</span></b><small>${t("Ko'chmas mulk savdosi")}</small></div>
-      <div class="rbtns"><button class="cbtnr heart ${fav ? "on" : ""}" id="dFav" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button>
-        <button class="cbtnr" id="dMore" aria-label="Ulashish">${I("send")}</button></div>
+      <div class="rbtns"><button class="cbtnr heart ${fav ? "on" : ""}" id="dFav" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button></div>
     </div>
     <div class="gmain" id="gmain" style="background-image:url('${esc(photos[0] || "")}')">
       ${photos.length ? `<span class="gc">${I("images")}<span id="gcount">1/${photos.length}</span></span><span class="gx">${I("expand")}</span>` : ""}
@@ -1281,7 +1285,8 @@ function openDetail(id) {
         <h1 class="dtitle">${esc(cardTitle(e))}</h1>
         ${e.hudud ? `<div class="dloc">${I("map-pin")}${esc(t(e.hudud))}</div>` : ""}
       </div>
-      <div class="pcap">${money(e.narx, e.valyuta)}</div>
+      <div class="pcol"><button class="sharebtn" id="dMore">${I("send")}<span>${t("Ulashish")}</span></button>
+        <div class="pcap">${money(e.narx, e.valyuta)}</div></div>
     </div>
     ${stats.length ? `<div class="blk stats" style="grid-template-columns:repeat(${stats.length},1fr)">${stats.map(([ic, v, l]) => `<div>${I(ic)}<b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>` : ""}
     ${L.length || Rr.length || full.length ? `<div class="blk"><h3>${I("file-text")}${t("Asosiy ma'lumotlar")}</h3>
@@ -1325,24 +1330,34 @@ function openDetail(id) {
   $("#favBtn").addEventListener("click", () => { toggleFav(id); syncFav(); });
   $("#callBtn").addEventListener("click", mainAction);
   $("#dMore").addEventListener("click", () => shareListing(e));
+  prepareShare(e);
   show("detail");
   packCaps();
 }
+// Ulashish kartochkasi e'lon ochilgan zahoti oldindan tayyorlanadi — tugma bosilganda kutish bo'lmaydi
+const shareCache = new Map(); // id -> { p: Promise, at: vaqt }
+const canShareMsg = () => inTelegram && tg?.shareMessage && tg.isVersionAtLeast?.("8.0");
+function prepareShare(e) {
+  if (!canShareMsg()) return null;
+  const c = shareCache.get(e.id);
+  if (c && Date.now() - c.at < 20 * 60 * 1000) return c.p;
+  const p = call("share", { id: e.id, lang: LANG }).then((d) => d.id);
+  p.catch(() => shareCache.delete(e.id));
+  shareCache.set(e.id, { p, at: Date.now() });
+  return p;
+}
 function shareListing(e) {
   haptic();
-  // Yangi Telegram: e'lon do'stga POST bo'lib boradi (rasm + ma'lumot + "Batafsil" tugmasi)
-  if (inTelegram && tg?.shareMessage && tg.isVersionAtLeast?.("8.0")) {
-    call("share", { id: e.id, lang: LANG })
-      .then((d) => tg.shareMessage(d.id, (sent) => { if (sent) tg.HapticFeedback?.notificationOccurred?.("success"); }))
-      .catch(() => shareLink(e));
-    return;
-  }
-  shareLink(e);
+  // E'lon do'stga POST bo'lib boradi (rasm + ma'lumot + "Batafsil" tugmasi)
+  const p = prepareShare(e);
+  if (!p) return shareLink(e);
+  p.then((mid) => tg.shareMessage(mid, (sent) => { if (sent) tg.HapticFeedback?.notificationOccurred?.("success"); }))
+    .catch(() => { shareCache.delete(e.id); shareLink(e); });
 }
 // Eski usul (havola) — faqat zaxira
 function shareLink(e) {
   const text = [cardTitle(e), t(e.hudud || ""), money(e.narx, e.valyuta)].filter(Boolean).join(" · ");
-  const url = "https://t.me/uytaklif_bot?start=e" + e.id;
+  const url = "https://t.me/uytaklif_bot?startapp=e" + e.id;
   const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
   if (tg?.openTelegramLink && inTelegram) tg.openTelegramLink(link);
   else if (navigator.share) navigator.share({ text, url }).catch(() => {});
@@ -1425,7 +1440,7 @@ async function interest() {
 let photos = []; // {blob, url}
 let curType = "Kvartira";
 
-const picked = { sharoitlar: new Set(), isitish: new Set(), remont: new Set(), atrofida: new Set(), platformalar: new Set(["OLX"]) };
+const picked = { sharoitlar: new Set(), isitish: new Set(), remont: new Set(), atrofida: new Set(), platformalar: new Set(["OLX", "Instagram", "Facebook"]) };
 function renderTags() {
   document.querySelectorAll("#form .tags").forEach((box) => {
     const name = box.dataset.name, key = box.dataset.set || name;
@@ -1619,7 +1634,7 @@ function resetForm() {
   photos.forEach((p) => { if (!p.remote) URL.revokeObjectURL(p.url); });
   photos = []; renderPhotos(); curType = "Kvartira";
   Object.values(picked).forEach((s) => s.clear());
-  picked.platformalar.add("OLX");
+  ["OLX", "Instagram", "Facebook"].forEach((x) => picked.platformalar.add(x));
   renderSeg(); renderTags(); syncPool(); syncEditUi();
 }
 function syncEditUi() {

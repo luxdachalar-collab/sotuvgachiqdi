@@ -11,7 +11,7 @@ if (!SERVICE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
-const MINI_VER = "14"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
+const MINI_VER = "15"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
 const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
@@ -356,6 +356,7 @@ async function setJoy(id: number, j: Record<string, unknown>) {
 
 // E'lonni ijtimoiy tarmoqlarga moslash: kerak bo'lsa joylash, olib tashlash yoki yangilash
 async function syncSocial(id: number, mode: "publish" | "update" | "remove") {
+  // "publish" faqat navbat (autopost) chaqiradi; "update"/"remove" faqat avval chiqqan postlarga tegadi
   const { data: e } = await db.from("elonlar").select("*").eq("id", id).maybeSingle();
   if (!e && mode !== "remove") return;
   const tok = await pageToken().catch(() => null);
@@ -373,7 +374,7 @@ async function syncSocial(id: number, mode: "publish" | "update" | "remove") {
     } else if (joy.fb && mode === "update") {
       await graph("POST", `/${joy.fb.post_id}`, { message: socialCaption(e), access_token: tok });
       report.push("📘 Facebook'da yangilandi");
-    } else if (!joy.fb && want.includes("Facebook")) {
+    } else if (!joy.fb && want.includes("Facebook") && mode === "publish") {
       joy.fb = await fbPublish(e, tok);
       report.push(`📘 Facebook'ga joylandi: https://facebook.com/${joy.fb.post_id}`);
     }
@@ -381,19 +382,65 @@ async function syncSocial(id: number, mode: "publish" | "update" | "remove") {
 
   // Instagram (matnni API orqali o'zgartirib bo'lmaydi — yangilanganda qayta joylanadi)
   try {
-    if (joy.ig && (!want.includes("Instagram") || mode === "update")) {
+    // Har bir e'lon Instagram'ga faqat bir marta chiqadi (qayta joylanmaydi)
+    if (joy.ig && !want.includes("Instagram")) {
       await graph("DELETE", `/${joy.ig.media_id}`, { access_token: tok }).catch(() => {});
       delete joy.ig;
-      if (!want.includes("Instagram")) report.push("📸 Instagram'dan o'chirildi");
+      report.push("📸 Instagram'dan o'chirildi");
     }
-    if (!joy.ig && want.includes("Instagram")) {
+    if (!joy.ig && want.includes("Instagram") && mode === "publish") {
       joy.ig = await igPublish(e, tok);
-      report.push(`📸 Instagram'ga ${mode === "update" ? "qayta " : ""}joylandi${joy.ig.permalink ? ": " + joy.ig.permalink : ""}`);
+      report.push(`📸 Instagram'ga joylandi${joy.ig.permalink ? ": " + joy.ig.permalink : ""}`);
     }
   } catch (err) { report.push("⚠️ Instagram: " + (err as Error).message); }
 
+  if (e && mode === "publish") joy.navbat = new Date().toISOString(); // navbatdan chiqdi — qayta chiqmaydi
   if (e) await setJoy(id, joy);
   if (report.length) await notifyAdmins(`🌐 <b>E'lon ${esc(title)}</b>\n` + report.map(esc).join("\n"));
+}
+
+// ---------- Avto-post navbati (kuniga 5 mahal: 08, 15, 18, 21, 00 — Toshkent) ----------
+const SOCIAL = ["Instagram", "Facebook"];
+async function queueList() {
+  const { data } = await db.from("elonlar").select("id,nomi,turi,platformalar,joylangan").eq("holat", "faol").order("id", { ascending: true });
+  return (data || []).filter((e: any) =>
+    (e.platformalar || []).some((p: string) => SOCIAL.includes(p)) && !posted(e.joylangan) && (e.joylangan?.xato || 0) < 3);
+}
+function posted(j: any): boolean {
+  const n = String(j?.navbat || "");
+  if (!n) return false;
+  // Jarayon uzilib qolgan bo'lsa (30 daqiqadan oshgan, hech narsa chiqmagan) — qayta navbatga
+  if (n.startsWith("jarayonda:") && !j.ig && !j.fb) return Date.now() - Date.parse(n.slice(10)) < 30 * 60 * 1000;
+  return true;
+}
+async function autopost() {
+  const q = await queueList();
+  if (!q.length) return; // navbat bo'sh — yangi e'lon kutiladi
+  const e: any = q[0];
+  // Bir vaqtda ikki marta chiqib ketmasligi uchun oldindan belgilaymiz
+  await setJoy(e.id, { ...(e.joylangan || {}), navbat: "jarayonda:" + new Date().toISOString() });
+  try {
+    await syncSocial(e.id, "publish");
+    const { data: after } = await db.from("elonlar").select("joylangan").eq("id", e.id).maybeSingle();
+    const j: any = after?.joylangan || {};
+    const ok = (e.platformalar || []).filter((p: string) => SOCIAL.includes(p)).every((p: string) => p === "Instagram" ? j.ig : j.fb);
+    if (!ok) {
+      // Xato bo'ldi — keyingi mahalda qayta urinadi (3 martagacha)
+      j.xato = (j.xato || 0) + 1;
+      if (j.ig || j.fb) { /* qisman chiqdi — qayta chiqarmaymiz */ } else delete j.navbat;
+      await setJoy(e.id, j);
+    }
+  } catch (err) {
+    console.error(err);
+    const j: any = { ...(e.joylangan || {}) }; j.xato = (j.xato || 0) + 1; delete j.navbat;
+    await setJoy(e.id, j);
+    await notifyAdmins(`⚠️ Avto-post xatosi (e'lon #${e.id}): ${esc((err as Error).message)}`);
+  }
+  if (q.length - 1 === 0) await notifyAdmins("📭 Avto-post navbati bo'shadi. Yangi e'lon qo'shilsa, keyingi mahalda chiqadi.");
+}
+async function cronKey(): Promise<string | null> {
+  const { data } = await db.from("bot_sozlamalar").select("qiymat").eq("kalit", "cron_key").maybeSingle();
+  return data?.qiymat || null;
 }
 
 // ---------- Mini App API ----------
@@ -459,7 +506,7 @@ async function api(req: Request, name: string) {
     const { data: e } = await db.from("elonlar").select("*").eq("id", id).eq("holat", "faol").maybeSingle();
     if (!e) return json({ error: "notfound" }, 404);
     const photo = (e.rasmlar || [])[0];
-    const btn = { inline_keyboard: [[{ text: l === "ru" ? "🏠 Подробнее" : "🏠 Batafsil ko'rish", url: `https://t.me/${BOT_USERNAME}?start=e${e.id}` }]] };
+    const btn = { inline_keyboard: [[{ text: l === "ru" ? "🏠 Подробнее" : "🏠 Batafsil ko'rish", url: `https://t.me/${BOT_USERNAME}?startapp=e${e.id}` }]] };
     const caption = shareCaption(e, l);
     const result = photo
       ? { type: "photo", id: "e" + e.id + "_" + Date.now(), photo_url: photo, thumbnail_url: photo, caption, parse_mode: "HTML", reply_markup: btn }
@@ -567,7 +614,9 @@ async function api(req: Request, name: string) {
       row.holat = "faol";
       const { data, error } = await db.from("elonlar").insert(row).select("id").single();
       if (error) return json({ error: error.message }, 500);
-      later(syncSocial(data.id, "publish"));
+      if ((row.platformalar as string[]).some((p) => SOCIAL.includes(p))) {
+        later(queueList().then((q) => notifyAdmins(`📋 E'lon #${data.id} Instagram/Facebook navbatiga qo'shildi (navbatda ${q.length} ta). Kuniga 5 mahal chiqadi: 08:00, 15:00, 18:00, 21:00, 00:00.`)));
+      }
       return json({ ok: true, id: data.id });
     }
     const id = Number(form.get("id"));
@@ -619,6 +668,18 @@ Deno.serve(async (req) => {
       console.error(e);
       return json({ error: String(e) }, 500);
     }
+  }
+
+  if (url.searchParams.has("autopost")) {
+    const key = await cronKey();
+    if (!key || req.headers.get("x-cron-key") !== key) return new Response("forbidden", { status: 403 });
+    later(autopost());
+    return new Response("ok");
+  }
+  if (url.searchParams.has("navbat")) {
+    // Navbat holatini ko'rish (faqat sonlar)
+    const q = await queueList();
+    return Response.json({ navbatda: q.length, keyingi: q[0] ? { id: q[0].id, nomi: q[0].nomi || q[0].turi } : null });
   }
 
   if (req.method === "GET") {
