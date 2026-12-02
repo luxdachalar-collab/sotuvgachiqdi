@@ -707,10 +707,8 @@ Deno.serve(async (req) => {
         menu_button: { type: "web_app", text: "🏠 Uylar", web_app: { url: MINI_URL + "?v=" + MINI_VER } },
       });
       // Bo'sh chatdagi salomlashish — hamma uchun bitta matn, ikki tilda
-      const desc = "👋 Assalomu alaykum! Uy Taklif botiga xush kelibsiz.\n" +
-        "🏡 Sotiladigan dacha, hovli, kvartira va yerlar bir joyda.\n\n" +
-        "👋 Здравствуйте! Добро пожаловать в бот Uy Taklif.\n" +
-        "🏡 Дачи, дома, квартиры и участки на продажу — в одном месте.\n\n" +
+      const desc = "🇺🇿 Sotiladigan dacha, hovli, kvartira va yerlar bir joyda.\n\n" +
+        "🇷🇺 Дачи, дома, квартиры и участки на продажу — в одном месте.\n\n" +
         "👇 Boshlash uchun bosing / Нажмите, чтобы начать";
       const descOk = [
         await tg("setMyDescription", { description: desc }),
