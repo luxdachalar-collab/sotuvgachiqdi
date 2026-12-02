@@ -308,11 +308,9 @@ async function fbPublish(e: any, tok: string) {
     const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url: photos[0], caption: message, access_token: tok });
     return { post_id: d.post_id || d.id };
   }
-  const ids: string[] = [];
-  for (const url of photos) {
-    const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url, published: "false", access_token: tok });
-    ids.push(d.id);
-  }
+  // Rasmlar parallel yuklanadi (tartib saqlanadi) — server vaqt chegarasiga sig'ishi uchun
+  const ids: string[] = await Promise.all(photos.map((url) =>
+    graph("POST", `/${FB_PAGE_ID}/photos`, { url, published: "false", access_token: tok }).then((d) => d.id)));
   const d = await graph("POST", `/${FB_PAGE_ID}/feed`, {
     message, attached_media: ids.map((id) => ({ media_fbid: id })), access_token: tok,
   });
@@ -324,7 +322,7 @@ async function igWait(id: string, tok: string) {
     const d = await graph("GET", `/${id}`, { fields: "status_code", access_token: tok });
     if (d.status_code === "FINISHED") return;
     if (d.status_code === "ERROR" || d.status_code === "EXPIRED") throw new Error("Instagram rasmni qabul qilmadi (" + d.status_code + ")");
-    await sleep(2000);
+    await sleep(1500);
   }
   throw new Error("Instagram javob bermadi");
 }
@@ -336,12 +334,10 @@ async function igPublish(e: any, tok: string) {
   if (photos.length === 1) {
     creation = (await graph("POST", `/${IG_USER_ID}/media`, { image_url: photos[0], caption, access_token: tok })).id;
   } else {
-    const kids: string[] = [];
-    for (const url of photos) {
-      const d = await graph("POST", `/${IG_USER_ID}/media`, { image_url: url, is_carousel_item: "true", access_token: tok });
-      kids.push(d.id);
-    }
-    for (const k of kids) await igWait(k, tok);
+    // Karusel bo'laklari parallel yaratiladi va parallel kutiladi (tartib saqlanadi)
+    const kids: string[] = await Promise.all(photos.map((url) =>
+      graph("POST", `/${IG_USER_ID}/media`, { image_url: url, is_carousel_item: "true", access_token: tok }).then((d) => d.id)));
+    await Promise.all(kids.map((k) => igWait(k, tok)));
     creation = (await graph("POST", `/${IG_USER_ID}/media`, { media_type: "CAROUSEL", children: kids.join(","), caption, access_token: tok })).id;
   }
   await igWait(creation, tok);
@@ -377,6 +373,7 @@ async function syncSocial(id: number, mode: "publish" | "update" | "remove") {
       report.push("📘 Facebook'da yangilandi");
     } else if (!joy.fb && want.includes("Facebook") && mode === "publish") {
       joy.fb = await fbPublish(e, tok);
+      await setJoy(id, joy); // darhol saqlanadi — keyingi qadam uzilsa ham Facebook takror chiqmaydi
       report.push(`📘 Facebook'ga joylandi: https://facebook.com/${joy.fb.post_id}`);
     }
   } catch (err) { report.push("⚠️ Facebook: " + (err as Error).message); }
