@@ -370,7 +370,9 @@ async function igPublish(e: any, tok: string) {
     return await igPublishN(e, tok, IG_MAX);
   } catch (err) {
     if ((e.rasmlar || []).length <= 10) throw err;
-    return await igPublishN(e, tok, 10); // Instagram 10 tadan ko'pini qabul qilmasa
+    const r = await igPublishN(e, tok, 10); // Instagram 10 tadan ko'pini qabul qilmasa
+    await notifyAdmins(`⚠️ E'lon #${e.id}: Instagram ${Math.min((e.rasmlar || []).length, IG_MAX)} ta rasmni qabul qilmadi, 10 ta rasm bilan chiqdi.\nInstagram javobi: ${esc(String((err as Error)?.message || err))}`).catch(() => {});
+    return r;
   }
 }
 async function igPublishN(e: any, tok: string, max: number) {
