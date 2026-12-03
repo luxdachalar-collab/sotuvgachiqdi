@@ -425,11 +425,13 @@ async function publishTo(id: number, plats: string[]) {
     try {
       joy[k] = p === "Instagram" ? await igPublish(e, tok) : await fbPublish(e, tok);
       joy.tarix[k] = new Date().toISOString();
+      delete joy.xato; delete joy.oxirgi_xato;
       await setJoy(id, joy); // har bir platformadan keyin darhol saqlanadi — uzilsa ham takror chiqmaydi
       const link = p === "Instagram" ? joy.ig.permalink : `https://facebook.com/${joy.fb.post_id}`;
       report.push(`${LABEL[p]}'ga joylandi${link ? ": " + link : ""}`);
     } catch (err) {
       joy.xato = (joy.xato || 0) + 1;
+      joy.oxirgi_xato = `${p}: ${(err as Error).message}`.slice(0, 300);
       report.push(`⚠️ ${LABEL[p]}: ${(err as Error).message}`);
     }
   }
@@ -439,7 +441,8 @@ async function publishTo(id: number, plats: string[]) {
 }
 
 // Postlarni tarmoqlardan o'chirish ("tarix" saqlanadi). Natija: o'chganlar va xatolar ro'yxati
-async function removeFrom(id: number, plats: string[]) {
+// tozala=true — bot orqali ataylab o'chirilgan: tarix ham o'chadi, qayta belgilansa savolsiz chiqadi
+async function removeFrom(id: number, plats: string[], tozala = false) {
   const { data: e } = await db.from("elonlar").select("joylangan").eq("id", id).maybeSingle();
   const joy: any = { ...(e?.joylangan || {}) };
   const done: string[] = [], fail: string[] = [], errs: string[] = [];
@@ -451,9 +454,10 @@ async function removeFrom(id: number, plats: string[]) {
     try {
       await graph("DELETE", "/" + (k === "ig" ? post.media_id : post.post_id), { access_token: tok });
       delete joy[k]; done.push(p);
+      if (tozala && joy.tarix) delete joy.tarix[k];
     } catch (err) {
       // Post qo'lda o'chirilgan bo'lsa — baribir yo'q deb hisoblaymiz
-      if (/does not exist|cannot be loaded/i.test((err as Error).message)) { delete joy[k]; done.push(p); }
+      if (/does not exist|cannot be loaded/i.test((err as Error).message)) { delete joy[k]; done.push(p); if (tozala && joy.tarix) delete joy.tarix[k]; }
       else { fail.push(p); errs.push(`${LABEL[p]}: ${(err as Error).message}`); }
     }
   }
@@ -673,6 +677,11 @@ async function api(req: Request, name: string) {
     };
     if (name === "create") {
       row.holat = "faol";
+      // Eng kichik bo'sh raqam beriladi (#1, #2 ... o'chirilganlar qayta ishlatiladi)
+      const { data: ids } = await db.from("elonlar").select("id").order("id", { ascending: true });
+      let free = 1;
+      for (const r of ids || []) { if (r.id === free) free++; else if (r.id > free) break; }
+      row.id = free;
       const { data, error } = await db.from("elonlar").insert(row).select("id").single();
       if (error) return json({ error: error.message }, 500);
       if (INSTANT) later(autopost(data.id));
@@ -702,7 +711,7 @@ async function api(req: Request, name: string) {
     const { data: old } = await db.from("elonlar").select("rasmlar,platformalar,muqova").eq("id", id).maybeSingle();
     if (!old) return json({ error: "E'lon topilmadi" }, 404);
     const plats = all ? SOCIAL : SOCIAL.filter((p) => joylar.includes(p.toLowerCase()));
-    const { done, fail } = plats.length ? await removeFrom(id, plats) : { done: [], fail: [] };
+    const { done, fail } = plats.length ? await removeFrom(id, plats, true) : { done: [], fail: [] };
     if (!all && !joylar.includes("bot")) {
       // Faqat tarmoqdan: "Qayerga joylansin"dagi shu belgi ham olib tashlanadi (muvaffaqiyatli o'chganlari)
       const left = (old.platformalar || []).filter((p: string) => !done.includes(p) && !(plats.includes(p) && !fail.includes(p)));
