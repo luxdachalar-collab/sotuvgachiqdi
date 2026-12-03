@@ -1712,23 +1712,25 @@ async function makeCover(p, narx, val) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
   g.drawImage(img, 0, 0, W, H);
-  const u = Math.min(W, H) / 1080; // namuna 1080px bo'yicha chizilgan
-  const bh = Math.min(H * 0.5, 400 * u);
-  const gr = g.createLinearGradient(0, H - bh, 0, H);
-  gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.45, "rgba(0,0,0,0.92)"); gr.addColorStop(1, "rgba(0,0,0,0.92)");
-  g.fillStyle = gr; g.fillRect(0, H - bh, W, bh);
+  // Yozuv va logo rasm o'rtasidagi kvadrat ichida: Facebook kollaji kvadrat qilib kessa ham ko'rinadi
+  const S = Math.min(W, H), u = S / 1080, sT = (H - S) / 2, sB = sT + S, sL = (W - S) / 2;
+  const y0 = sB - 0.07 * S - (46 + 22 + 96) * u, top = y0 - 0.2 * S;
+  const gr = g.createLinearGradient(0, top, 0, top + 0.14 * S);
+  gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.92)");
+  g.fillStyle = gr; g.fillRect(0, top, W, H - top);
   g.textAlign = "center"; g.textBaseline = "top";
   const n = Number(String(narx || "").replace(/[^\d.]/g, ""));
   const sp = (x) => x.toLocaleString("en-US").replace(/,/g, " ");
   const price = n > 0 ? (val === "UZS" ? sp(n) + " so'm" : "$" + sp(n)) : "";
   const fit = (txt, size) => { let fs = size; g.font = `800 ${Math.round(fs)}px Montserrat, sans-serif`; while (g.measureText(txt).width > W * 0.92 && fs > 12) { fs *= 0.92; g.font = `800 ${Math.round(fs)}px Montserrat, sans-serif`; } return fs; };
-  let y = H - bh + bh * 0.3;
+  let y = y0;
   const f1 = fit("SOTILADI  |  ПРОДАЁТСЯ", 46 * u); g.fillStyle = "#fff"; g.fillText("SOTILADI  |  ПРОДАЁТСЯ", W / 2, y);
   y += f1 + 22 * u;
   const t2 = price || "KELISHILADI | ДОГОВОРНАЯ";
   fit(t2, (price ? 96 : 56) * u); g.fillStyle = "#E3B65A"; g.fillText(t2, W / 2, y);
   const logo = await loadImg(COVER_LOGO), ls = 150 * u, m = 30 * u;
-  g.save(); g.beginPath(); g.arc(W - m - ls / 2, m + ls / 2, ls / 2, 0, Math.PI * 2); g.clip(); g.drawImage(logo, W - m - ls, m, ls, ls); g.restore();
+  const lx = sL + m, ly = sT + m; // chap yuqori burchak (Instagram "1/20" o'ngda chiqadi)
+  g.save(); g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, Math.PI * 2); g.clip(); g.drawImage(logo, lx, ly, ls, ls); g.restore();
   return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.9));
 }
 
