@@ -338,9 +338,11 @@ function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
   return [uz + (tavFit ? "\n\n" + tavFit : ""), rus, end].join("\n\n").slice(0, 2150);
 }
 
+// Tarmoqlarga: 1-rasm o'rniga yozuvli muqova (bo'lsa)
+const socialPhotos = (e: any): string[] => { const r: string[] = e.rasmlar || []; return e.muqova && r.length ? [e.muqova, ...r.slice(1)] : r; };
 const FB_MAX = 20, IG_MAX = 20; // Instagram: 20 tagacha (sinovda tasdiqlandi); xato bersa 10 ta bilan qayta urinadi
 async function fbPublish(e: any, tok: string) {
-  const photos: string[] = (e.rasmlar || []).slice(0, FB_MAX);
+  const photos: string[] = socialPhotos(e).slice(0, FB_MAX);
   const message = socialCaption(e, "fb");
   if (photos.length <= 1) {
     const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url: photos[0], caption: message, access_token: tok });
@@ -376,7 +378,7 @@ async function igPublish(e: any, tok: string) {
   }
 }
 async function igPublishN(e: any, tok: string, max: number) {
-  const photos: string[] = (e.rasmlar || []).slice(0, max);
+  const photos: string[] = socialPhotos(e).slice(0, max);
   const caption = socialCaption(e, "ig");
   let creation: string;
   if (photos.length === 1) {
@@ -628,6 +630,14 @@ async function api(req: Request, name: string) {
       : newUrls;
     urls = urls.slice(0, 20);
     if (!urls.length) return json({ error: "Kamida bitta rasm kerak" }, 400);
+    // Instagram/Facebook muqovasi (Mini App chizib yuboradi)
+    let muqova: string | null = null;
+    const cov = form.get("muqova");
+    if (cov instanceof File && cov.size) {
+      const path = `${new Date().toISOString().slice(0, 10)}/muqova-${crypto.randomUUID()}.jpg`;
+      const { error } = await db.storage.from(BUCKET).upload(path, cov, { contentType: "image/jpeg" });
+      if (!error) muqova = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }
     const row: Record<string, unknown> = {
       turi: str(form.get("turi")) ?? "Kvartira",
       hudud: str(form.get("hudud")),
@@ -658,6 +668,7 @@ async function api(req: Request, name: string) {
       nomi: str(form.get("nomi")),
       platformalar: arr(form.get("platformalar")),
       rasmlar: urls,
+      muqova,
     };
     if (name === "create") {
       row.holat = "faol";
@@ -670,11 +681,11 @@ async function api(req: Request, name: string) {
       return json({ ok: true, id: data.id });
     }
     const id = Number(form.get("id"));
-    const { data: old } = await db.from("elonlar").select("rasmlar").eq("id", id).maybeSingle();
+    const { data: old } = await db.from("elonlar").select("rasmlar,muqova").eq("id", id).maybeSingle();
     if (!old) return json({ error: "E'lon topilmadi" }, 404);
     const { error } = await db.from("elonlar").update(row).eq("id", id);
     if (error) return json({ error: error.message }, 500);
-    const removed = (old.rasmlar || []).filter((u: string) => !urls.includes(u) && u.startsWith(prefix));
+    const removed = [...(old.rasmlar || []), old.muqova].filter((u: string) => u && !urls.includes(u) && u !== muqova && u.startsWith(prefix));
     if (removed.length) await db.storage.from(BUCKET).remove(removed.map((u: string) => decodeURIComponent(u.slice(prefix.length))));
     // "Qaytadan qo'yaymi? → Ha" deyilgan platformalar darhol qayta chiqadi (eski post ham qoladi)
     const qayta = arr(form.get("qayta")).filter((p) => SOCIAL.includes(p));
@@ -687,7 +698,7 @@ async function api(req: Request, name: string) {
     const id = Number(body.id);
     const joylar: string[] = Array.isArray(body.joylar) && body.joylar.length ? body.joylar.map(String) : ["all"];
     const all = joylar.includes("all");
-    const { data: old } = await db.from("elonlar").select("rasmlar,platformalar").eq("id", id).maybeSingle();
+    const { data: old } = await db.from("elonlar").select("rasmlar,platformalar,muqova").eq("id", id).maybeSingle();
     if (!old) return json({ error: "E'lon topilmadi" }, 404);
     const plats = all ? SOCIAL : SOCIAL.filter((p) => joylar.includes(p.toLowerCase()));
     const { done, fail } = plats.length ? await removeFrom(id, plats) : { done: [], fail: [] };
@@ -703,7 +714,7 @@ async function api(req: Request, name: string) {
     const { error } = await db.from("elonlar").delete().eq("id", id);
     if (error) return json({ error: error.message }, 500);
     const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
-    const paths = (old.rasmlar || []).filter((u: string) => u.startsWith(prefix)).map((u: string) => decodeURIComponent(u.slice(prefix.length)));
+    const paths = [...(old.rasmlar || []), old.muqova].filter((u: string) => u && u.startsWith(prefix)).map((u: string) => decodeURIComponent(u.slice(prefix.length)));
     if (paths.length) await db.storage.from(BUCKET).remove(paths);
     return json({ ok: true, done, fail });
   }
