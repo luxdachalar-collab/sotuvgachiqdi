@@ -326,7 +326,7 @@ function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
   };
   const tail: string[] = e.telefon ? [`📞 ${ph(e.telefon)}`] : [];
   if (net === "ig") tail.push("📲 Barcha e'lonlar / Все объявления: @uy.taklif");
-  else tail.push("📲 Barcha e'lonlar / Все объявления: facebook.com/uytaklif", "🤖 Telegram: t.me/uytaklif_bot");
+  else tail.push(`🔎 Batafsil va barcha rasmlar / Подробнее и все фото: t.me/${BOT_USERNAME}?startapp=e${e.id}`);
   const tag = (x: string) => "#" + String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
   tail.push("", ["#uytaklif", "#kochmasmulk", "#uysotiladi", tag(turi) + "sotiladi", e.hudud ? tag(e.hudud) : "", "#bostonliq", "#toshkent", "#недвижимость", "#продажа"].filter((x) => x.length > 1).join(" "));
   const uz = block(false), rus = block(true), end = tail.join("\n");
@@ -337,8 +337,9 @@ function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
   return [uz + (tavFit ? "\n\n" + tavFit : ""), rus, end].join("\n\n").slice(0, 2150);
 }
 
+const FB_MAX = 20, IG_MAX = 20; // Instagram: 20 tagacha (sinovda tasdiqlandi); xato bersa 10 ta bilan qayta urinadi
 async function fbPublish(e: any, tok: string) {
-  const photos: string[] = (e.rasmlar || []).slice(0, 10);
+  const photos: string[] = (e.rasmlar || []).slice(0, FB_MAX);
   const message = socialCaption(e, "fb");
   if (photos.length <= 1) {
     const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url: photos[0], caption: message, access_token: tok });
@@ -364,7 +365,15 @@ async function igWait(id: string, tok: string) {
 }
 
 async function igPublish(e: any, tok: string) {
-  const photos: string[] = (e.rasmlar || []).slice(0, 10);
+  try {
+    return await igPublishN(e, tok, IG_MAX);
+  } catch (err) {
+    if ((e.rasmlar || []).length <= 10) throw err;
+    return await igPublishN(e, tok, 10); // Instagram 10 tadan ko'pini qabul qilmasa
+  }
+}
+async function igPublishN(e: any, tok: string, max: number) {
+  const photos: string[] = (e.rasmlar || []).slice(0, max);
   const caption = socialCaption(e, "ig");
   let creation: string;
   if (photos.length === 1) {
