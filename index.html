@@ -734,6 +734,7 @@
         <label class="f" id="poolOpen"><span>🏊🏻‍♂️ Ochiq basseyn o'lchami</span><input class="in" name="basseyn_ochiq" placeholder="6×12 m"></label>
         <label class="f" id="poolClosed"><span>🏊🏻‍♂️ Yopiq basseyn o'lchami</span><input class="in" name="basseyn_yopiq" placeholder="4×8 m"></label>
       </div>
+      <label class="f hidden" id="pcField"><span>🖥 Kompyuterlar soni</span><input class="in" name="kompyuter" type="number" inputmode="numeric" min="1" max="999" placeholder="10"></label>
       <div class="f" id="isitishField"><span>Isitish tizimi</span><div class="tags" data-name="isitish" data-multi="1"></div></div>
       <div class="f" id="remontField"><span>Remonti</span><div class="tags" data-name="remont"></div></div>
       <div class="f"><span>Atrofida</span><div class="tags" data-name="atrofida" data-multi="1"></div></div>
@@ -786,7 +787,7 @@ const RU = {
   Gaz: "Газ", Svet: "Свет", Suv: "Вода", Kanalizatsiya: "Канализация", Mebel: "Мебель", Parking: "Парковка", Lift: "Лифт",
   "Qo'riqlash": "Охрана", "Bolalar maydonchasi": "Детская площадка", Manzara: "Красивый вид", "Ochiq basseyn": "Открытый бассейн",
   "Yopiq basseyn": "Крытый бассейн", "Sauna: Turk": "Сауна: хаммам", "Sauna: Fin": "Сауна: финская", "Mangal / Barbeku": "Мангал / барбекю",
-  Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке", "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф",
+  Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке", "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф", Kompyuterlar: "Компьютеры", "Kompyuterlar soni": "Количество компьютеров",
   "Ko'mir kotel": "Угольный котёл", "Teplovoy nasos": "Тепловой насос", "Moyli kotel": "Жидкотопливный котёл",
   "Karobka holatda": "Коробка", "O'rta remont": "Средний ремонт", "Yevro remont": "Евроремонт",
   Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин",
@@ -841,7 +842,7 @@ const SHAROIT = {
   Kvartira: [...BASE, "Mebel", "Parking", "Lift", "Qo'riqlash", "Bolalar maydonchasi"],
   Hovli: [...BASE, "Mebel", "Qo'riqlash", "Bolalar maydonchasi"],
   Dacha: [...BASE, "Mebel", "Parking", "Qo'riqlash", "Bolalar maydonchasi", "Manzara", "Ochiq basseyn", "Yopiq basseyn",
-    "Sauna: Turk", "Sauna: Fin", "Mangal / Barbeku", "PlayStation", "WiFi", "Bilyard", "Stol tennisi", "Karaoke",
+    "Sauna: Turk", "Sauna: Fin", "Mangal / Barbeku", "PlayStation", "Kompyuterlar", "WiFi", "Bilyard", "Stol tennisi", "Karaoke",
     "Futbol uchun maydon", "Mini golf"],
   Yer: [...BASE, "Parking", "Bolalar maydonchasi"],
   Noturar: [...BASE, "Mebel", "Parking", "Bolalar maydonchasi"],
@@ -853,7 +854,7 @@ const EMO = {
   Kvartira: "🏢", Hovli: "🏠", Dacha: "🏡", Yer: "🌱", Noturar: "🏬",
   Gaz: "🔥", Svet: "💡", Suv: "💧", Kanalizatsiya: "🚰", Parking: "🅿️", Lift: "🛗", "Qo'riqlash": "🛡️", "Bolalar maydonchasi": "🛝",
   Manzara: "🏔", "Ochiq basseyn": "🏊🏻‍♂️", "Yopiq basseyn": "🏊🏻‍♂️", "Sauna: Turk": "🧖🏻", "Sauna: Fin": "🧖🏻",
-  "Mangal / Barbeku": "🧱", PlayStation: "🎮", WiFi: "📶", Bilyard: "🎱", "Stol tennisi": "🏓", Karaoke: "🎤",
+  "Mangal / Barbeku": "🧱", PlayStation: "🎮", Kompyuterlar: "🖥", WiFi: "📶", Bilyard: "🎱", "Stol tennisi": "🏓", Karaoke: "🎤",
   "Futbol uchun maydon": "⚽️", "Mini golf": "⛳",
   "Ko'mir kotel": "🪨", "Teplovoy nasos": "🌡️", "Moyli kotel": "🛢️",
   "Karobka holatda": "🧱", "O'rta remont": "🛠️", "Yevro remont": "✨",
@@ -1209,8 +1210,9 @@ const line2 = (e) => {
   const size = e.eni && e.uzunasi ? `${Number(e.eni)}×${Number(e.uzunasi)} m` : "";
   return [floorTxt(e), size, e.remont ? t(e.remont) : ""].filter(Boolean).join(", ");
 };
-const tagTxt = (e, x) => t(x) + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") +
-  (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
+const tagTxt = (e, x) => t(x) + (x === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") +
+  (x === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "") +
+  (x === "Kompyuterlar" && e.kompyuter ? ` (${e.kompyuter} ${LANG === "ru" ? "шт." : "ta"})` : "");
 function anyFilter() { return !!(filter.type || filter.region || filter.rooms || filter.area || filter.price || filter.q); }
 function renderList() {
   syncNav();
@@ -1530,6 +1532,7 @@ function syncPool() {
   $("#poolOpen").classList.toggle("hidden", !o);
   $("#poolClosed").classList.toggle("hidden", !c);
   $("#poolRow").classList.toggle("hidden", !o && !c);
+  $("#pcField").classList.toggle("hidden", !picked.sharoitlar.has("Kompyuterlar"));
 }
 
 function renderSeg() {
@@ -1833,7 +1836,7 @@ function startEdit(e) {
   const form = $("#form");
   const set = (name, v) => { const el = form.elements[name]; if (el) el.value = v == null ? "" : String(v).replace(/\.0+$/, ""); };
   ["hudud", "manzil", "moljal", "narx", "valyuta", "xonalar", "yotoqxona", "mehmonxona", "maydon", "umumiy_maydon",
-    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon", "nomi", "sanuzel"].forEach((k) => set(k, e[k]));
+    "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "kompyuter", "tavsif", "telefon", "nomi", "sanuzel"].forEach((k) => set(k, e[k]));
   form.elements.telefon.value = phoneMask(e.telefon);
   if (!e.valyuta) set("valyuta", "USD");
   (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
