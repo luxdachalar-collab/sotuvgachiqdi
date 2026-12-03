@@ -13,7 +13,7 @@ const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
 const MINI_VER = "16"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,sanuzel,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,kompyuter,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -267,7 +267,7 @@ function shareCaption(e: any, l: Lang): string {
   const kom = sh.filter((t) => BASE_TAGS.includes(t));
   const rest = sh.filter((t) => !BASE_TAGS.includes(t));
   if (kom.length) L.push("", "⚡️ " + esc(kom.join(", ")));
-  if (rest.length) L.push("✅ " + esc(rest.join(", ")));
+  if (rest.length) L.push("✅ " + esc(rest.map((t) => (t === "Kompyuterlar" && e.kompyuter ? `${t} (${e.kompyuter} ${ru ? "шт." : "ta"})` : t)).join(", ")));
   if (e.telefon) L.push("", `📞 ${esc(ph(e.telefon))}`);
   let out = L.join("\n");
   if (out.length > 1000) out = out.slice(0, 997) + "…";
@@ -281,7 +281,7 @@ const RU_W: Record<string, string> = {
   Gaz: "Газ", Svet: "Свет", Suv: "Вода", Kanalizatsiya: "Канализация", Mebel: "Мебель", Parking: "Парковка", Lift: "Лифт",
   "Qo'riqlash": "Охрана", "Bolalar maydonchasi": "Детская площадка", Manzara: "Красивый вид", "Ochiq basseyn": "Открытый бассейн",
   "Yopiq basseyn": "Крытый бассейн", "Sauna: Turk": "Сауна: хаммам", "Sauna: Fin": "Сауна: финская", "Mangal / Barbeku": "Мангал / барбекю",
-  Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке", "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф",
+  Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке", "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф", Kompyuterlar: "Компьютеры",
   "Ko'mir kotel": "Угольный котёл", "Teplovoy nasos": "Тепловой насос", "Moyli kotel": "Жидкотопливный котёл",
   "Karobka holatda": "Коробка", "O'rta remont": "Средний ремонт", "Yevro remont": "Евроремонт",
   Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин", Kafe: "Кафе", Restoran: "Ресторан", Dorixona: "Аптека",
@@ -294,7 +294,8 @@ function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
   const turi = String(e.turi || "");
   const usd = (v: unknown) => "$" + Number(v).toLocaleString("en-US");
   const sot = e.maydon_birlik === "sotix";
-  const pool = (t: string) => t + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") + (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
+  const pool = (t: string, r = false) => (r ? ru(t) : t) + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") + (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "") +
+    (t === "Kompyuterlar" && e.kompyuter ? ` (${e.kompyuter} ${r ? "шт." : "ta"})` : "");
   const sh: string[] = e.sharoitlar || [];
   const kom = sh.filter((t) => BASE_TAGS.includes(t));
   const rest = sh.filter((t) => !BASE_TAGS.includes(t));
@@ -320,7 +321,7 @@ function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
     row("Remonti", "Ремонт", e.remont && w(e.remont));
     if (e.isitish?.length) row("Isitish", "Отопление", e.isitish.map(w).join(", "));
     if (kom.length) L.push("", `⚡️ ${r ? "Коммуникации" : "Kommunikatsiya"}: ` + kom.map(w).join(", "));
-    if (rest.length) L.push("", `✅ ${r ? "Удобства" : "Sharoitlari"}: ` + rest.map((t) => (r ? pool(t).replace(t, ru(t)) : pool(t))).join(", "));
+    if (rest.length) L.push("", `✅ ${r ? "Удобства" : "Sharoitlari"}: ` + rest.map((t) => pool(t, r)).join(", "));
     if (e.atrofida?.length) L.push(`📍 ${r ? "Рядом" : "Atrofida"}: ` + e.atrofida.map(w).join(", "));
     return L.join("\n");
   };
@@ -645,6 +646,7 @@ async function api(req: Request, name: string) {
       uzunasi: num(form.get("uzunasi")),
       basseyn_ochiq: str(form.get("basseyn_ochiq")),
       basseyn_yopiq: str(form.get("basseyn_yopiq")),
+      kompyuter: num(form.get("kompyuter")),
       tavsif: str(form.get("tavsif")),
       telefon: str(form.get("telefon")),
       sharoitlar: arr(form.get("sharoitlar")),
