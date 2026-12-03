@@ -209,7 +209,7 @@ async function handle(u: any) {
 
 
 // ---------- Facebook / Instagram ----------
-const GRAPH = "https://graph.facebook.com/v21.0";
+const GRAPH = "https://graph.facebook.com/v25.0"; // v25: Instagram postini o'chirish (DELETE) ham ishlaydi
 const FB_PAGE_ID = "1383644534843450";
 const IG_USER_ID = "17841432936107937"; // @uy.taklif
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -442,7 +442,7 @@ async function publishTo(id: number, plats: string[]) {
 async function removeFrom(id: number, plats: string[]) {
   const { data: e } = await db.from("elonlar").select("joylangan").eq("id", id).maybeSingle();
   const joy: any = { ...(e?.joylangan || {}) };
-  const done: string[] = [], fail: string[] = [];
+  const done: string[] = [], fail: string[] = [], errs: string[] = [];
   const tok = await pageToken().catch(() => null);
   for (const p of plats) {
     const k = KEY[p], post = joy[k];
@@ -454,9 +454,10 @@ async function removeFrom(id: number, plats: string[]) {
     } catch (err) {
       // Post qo'lda o'chirilgan bo'lsa — baribir yo'q deb hisoblaymiz
       if (/does not exist|cannot be loaded/i.test((err as Error).message)) { delete joy[k]; done.push(p); }
-      else fail.push(p);
+      else { fail.push(p); errs.push(`${LABEL[p]}: ${(err as Error).message}`); }
     }
   }
+  if (errs.length) await notifyAdmins(`⚠️ E'lon #${id}: o'chirib bo'lmadi\n${esc(errs.join("\n"))}`).catch(() => {});
   if (e) await setJoy(id, joy);
   return { done, fail };
 }
@@ -758,7 +759,13 @@ Deno.serve(async (req) => {
         if (!tok) return Response.json({ ok: false, error: "META_USER_TOKEN topilmadi" });
         const pg = await graph("GET", `/${FB_PAGE_ID}`, { fields: "name", access_token: tok });
         const ig = await graph("GET", `/${IG_USER_ID}`, { fields: "username", access_token: tok });
-        return Response.json({ ok: true, page: pg.name, instagram: ig.username });
+        let perms: string[] = [];
+        try {
+          const ut = (Deno.env.get("META_USER_TOKEN") ?? "").trim().split(/\s+/)[0];
+          const p = await graph("GET", "/me/permissions", { access_token: ut });
+          perms = (p.data || []).filter((x: any) => x.status === "granted").map((x: any) => x.permission);
+        } catch (_) { /* */ }
+        return Response.json({ ok: true, page: pg.name, instagram: ig.username, perms });
       } catch (e) {
         return Response.json({ ok: false, error: (e as Error).message.replace(/EAA[A-Za-z0-9]+/g, "EAA…") });
       }
