@@ -1729,7 +1729,7 @@ async function makeCover(p, narx, val) {
   const t2 = price || "KELISHILADI | ДОГОВОРНАЯ";
   fit(t2, (price ? 96 : 56) * u); g.fillStyle = "#E3B65A"; g.fillText(t2, W / 2, y);
   const logo = await loadImg(COVER_LOGO), ls = 150 * u, m = 30 * u;
-  const lx = sL + m, ly = sT + m; // chap yuqori burchak (Instagram "1/20" o'ngda chiqadi)
+  const lx = W - 0.03 * S - ls, ly = 0.1 * S; // o'ng yuqori burchak, Instagram "1/20" hisoblagichi ostida
   g.save(); g.beginPath(); g.arc(lx + ls / 2, ly + ls / 2, ls / 2, 0, Math.PI * 2); g.clip(); g.drawImage(logo, lx, ly, ls, ls); g.restore();
   return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.9));
 }
