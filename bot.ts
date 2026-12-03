@@ -268,42 +268,73 @@ function shareCaption(e: any, l: Lang): string {
   if (out.length > 1000) out = out.slice(0, 997) + "…";
   return out;
 }
-function socialCaption(e: any): string {
-  const L: string[] = [];
+// Ruscha tarjimalar (Mini App'dagi RU lug'atidan)
+const RU_W: Record<string, string> = {
+  Kvartira: "Квартира", Hovli: "Дом", Dacha: "Дача", Yer: "Участок", Noturar: "Нежилое помещение",
+  "Bo'stonliq tumani": "Бостанлыкский район", "Xo'jakent": "Ходжикент", Humson: "Хумсан", Chorvoq: "Чарвак", Beshtut: "Бештут",
+  Qoronqul: "Каранкуль", "G'azalkent": "Газалкент", Yusufxona: "Юсуфхона", Sijjak: "Сиджак",
+  Gaz: "Газ", Svet: "Свет", Suv: "Вода", Kanalizatsiya: "Канализация", Mebel: "Мебель", Parking: "Парковка", Lift: "Лифт",
+  "Qo'riqlash": "Охрана", "Bolalar maydonchasi": "Детская площадка", Manzara: "Красивый вид", "Ochiq basseyn": "Открытый бассейн",
+  "Yopiq basseyn": "Крытый бассейн", "Sauna: Turk": "Сауна: хаммам", "Sauna: Fin": "Сауна: финская", "Mangal / Barbeku": "Мангал / барбекю",
+  Bilyard: "Бильярд", "Stol tennisi": "Настольный теннис", Karaoke: "Караоке", "Futbol uchun maydon": "Футбольное поле", "Mini golf": "Мини-гольф",
+  "Ko'mir kotel": "Угольный котёл", "Teplovoy nasos": "Тепловой насос", "Moyli kotel": "Жидкотопливный котёл",
+  "Karobka holatda": "Коробка", "O'rta remont": "Средний ремонт", "Yevro remont": "Евроремонт",
+  Maktab: "Школа", "Bog'cha": "Детский сад", Magazin: "Магазин", Kafe: "Кафе", Restoran: "Ресторан", Dorixona: "Аптека",
+  "Aylanma yo'l": "Объездная дорога",
+};
+const ru = (x: unknown) => RU_W[String(x)] ?? String(x);
+
+// Instagram / Facebook post matni: o'zbekcha + 🇷🇺 ruscha, oxirida aloqa va heshteglar (bir marta)
+function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
   const turi = String(e.turi || "");
-  L.push(`🏡 ${e.nomi ? e.nomi + " — " : ""}${turi} sotiladi${e.hudud ? ", " + e.hudud : ""}`);
-  L.push(`💰 Narxi: ${e.narx != null ? (e.valyuta === "UZS" ? fmt(e.narx) + " so'm" : "$" + Number(e.narx).toLocaleString("en-US")) : "kelishiladi"}`);
-  L.push("");
-  const row = (k: string, v: unknown) => { if (v !== null && v !== undefined && v !== "") L.push(`▫️ ${k}: ${v}`); };
-  row("Manzil", e.manzil);
-  row("Mo'ljal", e.moljal);
-  row("Xonalar", e.xonalar);
-  row("Yotoqxonalar", e.yotoqxona);
-  row("Mehmonxona", e.mehmonxona);
-  row("Sanuzellar", e.sanuzel);
-  row("Maydoni", e.maydon && `${e.maydon} ${e.maydon_birlik === "sotix" ? "sotix" : "m²"}`);
-  row("Yashash maydoni", e.umumiy_maydon && `${e.umumiy_maydon} m²`);
-  row("Qavat", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
-  if (!e.qavat) row("Qavatlar soni", e.qavatlar_soni);
-  row("Remonti", e.remont);
-  if (e.isitish?.length) row("Isitish", e.isitish.join(", "));
+  const usd = (v: unknown) => "$" + Number(v).toLocaleString("en-US");
+  const sot = e.maydon_birlik === "sotix";
+  const pool = (t: string) => t + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") + (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : "");
   const sh: string[] = e.sharoitlar || [];
   const kom = sh.filter((t) => BASE_TAGS.includes(t));
-  const rest = sh.filter((t) => !BASE_TAGS.includes(t)).map((t) =>
-    t + (t === "Ochiq basseyn" && e.basseyn_ochiq ? ` (${e.basseyn_ochiq})` : "") + (t === "Yopiq basseyn" && e.basseyn_yopiq ? ` (${e.basseyn_yopiq})` : ""));
-  if (kom.length) L.push("", "⚡️ Kommunikatsiya: " + kom.join(", "));
-  if (rest.length) L.push("", "✅ Sharoitlari: " + rest.join(", "));
-  if (e.atrofida?.length) L.push("📍 Atrofida: " + e.atrofida.join(", "));
-  if (e.tavsif) L.push("", String(e.tavsif).trim());
-  L.push("", `📞 ${e.telefon || ""}`, "🤖 Barcha e'lonlar: @uytaklif_bot");
+  const rest = sh.filter((t) => !BASE_TAGS.includes(t));
+  const block = (r: boolean) => {
+    const L: string[] = [];
+    const w = (x: unknown) => (r ? ru(x) : String(x));
+    L.push(r
+      ? `🇷🇺 ${e.nomi ? e.nomi + " — " : ""}${ru(turi)} на продажу${e.hudud ? ", " + ru(e.hudud) : ""}`
+      : `🏡 ${e.nomi ? e.nomi + " — " : ""}${turi} sotiladi${e.hudud ? ", " + e.hudud : ""}`);
+    const price = e.narx != null ? (e.valyuta === "UZS" ? fmt(e.narx) + (r ? " сум" : " so'm") : usd(e.narx)) : (r ? "договорная" : "kelishiladi");
+    L.push(`💰 ${r ? "Цена" : "Narxi"}: ${price}`, "");
+    const row = (uz: string, rus: string, v: unknown) => { if (v !== null && v !== undefined && v !== "") L.push(`▫️ ${r ? rus : uz}: ${v}`); };
+    row("Manzil", "Адрес", e.manzil);
+    row("Mo'ljal", "Ориентир", e.moljal);
+    row("Xonalar", "Комнаты", e.xonalar);
+    row("Yotoqxonalar", "Спальни", e.yotoqxona);
+    row("Mehmonxona", "Гостиная", e.mehmonxona);
+    row("Sanuzellar", "Санузлы", e.sanuzel);
+    row("Maydoni", "Площадь", e.maydon && `${e.maydon} ${sot ? (r ? "сот." : "sotix") : "m²"}`);
+    row("Yashash maydoni", "Жилая площадь", e.umumiy_maydon && `${e.umumiy_maydon} m²`);
+    row("Qavat", "Этаж", e.qavat && (e.qavatlar_soni ? `${e.qavat}/${e.qavatlar_soni}` : e.qavat));
+    if (!e.qavat) row("Qavatlar soni", "Этажность", e.qavatlar_soni);
+    row("Remonti", "Ремонт", e.remont && w(e.remont));
+    if (e.isitish?.length) row("Isitish", "Отопление", e.isitish.map(w).join(", "));
+    if (kom.length) L.push("", `⚡️ ${r ? "Коммуникации" : "Kommunikatsiya"}: ` + kom.map(w).join(", "));
+    if (rest.length) L.push("", `✅ ${r ? "Удобства" : "Sharoitlari"}: ` + rest.map((t) => (r ? pool(t).replace(t, ru(t)) : pool(t))).join(", "));
+    if (e.atrofida?.length) L.push(`📍 ${r ? "Рядом" : "Atrofida"}: ` + e.atrofida.map(w).join(", "));
+    return L.join("\n");
+  };
+  const tail: string[] = [`📞 ${e.telefon || ""}`];
+  if (net === "ig") tail.push("📲 Barcha e'lonlar / Все объявления: @uy.taklif");
+  else tail.push("📲 Barcha e'lonlar / Все объявления: facebook.com/uytaklif", "🤖 Telegram: t.me/uytaklif_bot");
   const tag = (x: string) => "#" + String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
-  L.push("", ["#uytaklif", "#kochmasmulk", "#uysotiladi", tag(turi) + "sotiladi", e.hudud ? tag(e.hudud) : "", "#bostonliq", "#toshkent"].filter((x) => x.length > 1).join(" "));
-  return L.join("\n").slice(0, 2150);
+  tail.push("", ["#uytaklif", "#kochmasmulk", "#uysotiladi", tag(turi) + "sotiladi", e.hudud ? tag(e.hudud) : "", "#bostonliq", "#toshkent", "#недвижимость", "#продажа"].filter((x) => x.length > 1).join(" "));
+  const uz = block(false), rus = block(true), end = tail.join("\n");
+  // Tavsif (faqat o'zbekcha) — 2200 belgilik chegaraga sig'adigan qismi qo'shiladi
+  const room = 2150 - (uz.length + rus.length + end.length + 4);
+  const tav = e.tavsif ? String(e.tavsif).trim() : "";
+  const tavFit = tav && room > 40 ? (tav.length > room ? tav.slice(0, room - 1) + "…" : tav) : "";
+  return [uz + (tavFit ? "\n\n" + tavFit : ""), rus, end].join("\n\n").slice(0, 2150);
 }
 
 async function fbPublish(e: any, tok: string) {
   const photos: string[] = (e.rasmlar || []).slice(0, 10);
-  const message = socialCaption(e);
+  const message = socialCaption(e, "fb");
   if (photos.length <= 1) {
     const d = await graph("POST", `/${FB_PAGE_ID}/photos`, { url: photos[0], caption: message, access_token: tok });
     return { post_id: d.post_id || d.id };
@@ -329,7 +360,7 @@ async function igWait(id: string, tok: string) {
 
 async function igPublish(e: any, tok: string) {
   const photos: string[] = (e.rasmlar || []).slice(0, 10);
-  const caption = socialCaption(e);
+  const caption = socialCaption(e, "ig");
   let creation: string;
   if (photos.length === 1) {
     creation = (await graph("POST", `/${IG_USER_ID}/media`, { image_url: photos[0], caption, access_token: tok })).id;
