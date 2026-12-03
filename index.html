@@ -1137,7 +1137,8 @@ $("#fPrice").addEventListener("change", (e) => { filter.price = e.target.value; 
   const fix = (ev) => {
     let d = phoneDigits(tel.value);
     // belgi (qavs/chiziq) o'chirilsa — undan oldingi raqam o'chadi (Android klaviaturasi uchun)
-    if (ev?.inputType?.startsWith("delete") && d === phoneDigits(prev) && d.length) d = d.slice(0, -1);
+    if (ev?.inputType?.startsWith("delete") && !tel.value.startsWith("+998")) d = phoneDigits(prev); // +998 o'chirilmaydi
+    else if (ev?.inputType?.startsWith("delete") && d === phoneDigits(prev) && d.length) d = d.slice(0, -1);
     tel.value = maskD(d); prev = tel.value;
     if (d.length === 9) $("#telErr").classList.add("hidden");
   };
