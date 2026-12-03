@@ -738,7 +738,7 @@
       <div class="f" id="remontField"><span>Remonti</span><div class="tags" data-name="remont"></div></div>
       <div class="f"><span>Atrofida</span><div class="tags" data-name="atrofida" data-multi="1"></div></div>
       <label class="f"><span>Tavsif</span><textarea class="in" name="tavsif" placeholder="Ta'mir, hujjatlar, jihozlar, qulayliklar…"></textarea></label>
-      <label class="f"><span>📞 Telefon raqam (e'londa hammaga ko'rinadi)</span><input class="in" name="telefon" type="tel" placeholder="+998 90 123 45 67"></label>
+      <label class="f"><span>📞 Telefon raqam (e'londa hammaga ko'rinadi)</span><input class="in" name="telefon" type="tel" inputmode="numeric" value="+998" placeholder="+998(90)-123-45-67"></label><div class="note hidden" id="telErr" style="color:#ff6b6b">Raqam to'liq emas: +998 dan keyin 9 ta raqam bo'lishi kerak</div>
       <div class="f"><span>Qayerga joylansin</span><div class="tags" data-name="platformalar" data-multi="1"></div>
         <div class="note">Telegram botda har doim chiqadi. Instagram va Facebook'ga avtomatik joylanadi (natija botga keladi). OLX — yordamchi robot paneli orqali.</div></div>
       <button type="submit" class="fallback-btn" id="submitFallback">E'lonni joylash</button>
@@ -971,10 +971,22 @@ const floorTxt = (e) => {
   return "";
 };
 const specs = (e) => [e.xonalar ? `${e.xonalar} xonali` : "", area(e), esc(floorTxt(e))].filter(Boolean).join(" · ");
-const prettyPhone = (p) => {
-  const d = String(p || "").replace(/\D/g, "");
-  return d.length === 12 && d.startsWith("998") ? `+998 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}` : String(p || "");
+// +998(99)-008-72-72 ko'rinishi; to'liq bo'lmasa ham bosqichma-bosqich formatlaydi
+const phoneDigits = (p) => {
+  const t = String(p || "").trim(); let d = t.replace(/\D/g, "");
+  if (t.startsWith("+998") || (d.length >= 12 && d.startsWith("998"))) d = d.slice(3);
+  return d.slice(0, 9);
 };
+const phoneMask = (p) => maskD(phoneDigits(p));
+const maskD = (d) => {
+  let o = "+998";
+  if (d.length) o += "(" + d.slice(0, 2) + (d.length >= 2 ? ")" : "");
+  if (d.length > 2) o += "-" + d.slice(2, 5);
+  if (d.length > 5) o += "-" + d.slice(5, 7);
+  if (d.length > 7) o += "-" + d.slice(7, 9);
+  return o;
+};
+const prettyPhone = (p) => (phoneDigits(p).length === 9 ? phoneMask(p) : String(p || ""));
 const HEART = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.4-9.3C1.4 7.8 3.4 4.5 6.7 4.2c2-.2 3.7.9 5.3 2.7 1.6-1.8 3.3-2.9 5.3-2.7 3.3.3 5.3 3.6 4.1 6.8-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>';
 
 /* ---------- Saqlanganlar ---------- */
@@ -1078,7 +1090,7 @@ function renderContact() {
   $("#cCall").classList.toggle("hidden", !p);
   $("#cCall").href = "tel:" + p.replace(/[^\d+]/g, "");
   const d = p.replace(/\D/g, "");
-  $("#cPhoneTxt").textContent = d.length === 12 ? `+${d.slice(0, 3)} (${d.slice(3, 5)}) ${d.slice(5, 8)}-${d.slice(8, 10)}-${d.slice(10)}` : prettyPhone(p);
+  $("#cPhoneTxt").textContent = prettyPhone(p);
   $("#cTg").classList.toggle("hidden", !t);
   $("#cTgTxt").textContent = t ? "@" + t : "";
 }
@@ -1118,6 +1130,27 @@ $("#fArea").addEventListener("change", (e) => { filter.area = e.target.value; re
 $("#fRegion").addEventListener("change", (e) => { filter.region = e.target.value; renderFilters(); renderList(); });
 $("#fRooms").addEventListener("change", (e) => { filter.rooms = e.target.value; renderFilters(); renderList(); });
 $("#fPrice").addEventListener("change", (e) => { filter.price = e.target.value; renderFilters(); renderList(); });
+// Telefon: +998 o'chmaydi, terilgan sari +998(99)-008-72-72 bo'lib formatlanadi
+(() => {
+  const tel = document.querySelector('#form [name="telefon"]');
+  let prev = tel.value;
+  const fix = (ev) => {
+    let d = phoneDigits(tel.value);
+    // belgi (qavs/chiziq) o'chirilsa — undan oldingi raqam o'chadi (Android klaviaturasi uchun)
+    if (ev?.inputType?.startsWith("delete") && d === phoneDigits(prev) && d.length) d = d.slice(0, -1);
+    tel.value = maskD(d); prev = tel.value;
+    if (d.length === 9) $("#telErr").classList.add("hidden");
+  };
+  tel.addEventListener("input", fix);
+  tel.addEventListener("focus", () => { if (!tel.value) tel.value = "+998"; requestAnimationFrame(() => tel.setSelectionRange(tel.value.length, tel.value.length)); });
+  tel.addEventListener("keydown", (ev) => {
+    if (ev.key === "Backspace" && tel.selectionStart === tel.selectionEnd) {
+      // qavs/chiziq ustida ham bitta raqam o'chsin
+      const d = phoneDigits(tel.value); if (!d.length) { ev.preventDefault(); return; }
+      if (tel.selectionStart === tel.value.length) { ev.preventDefault(); tel.value = prev = maskD(d.slice(0, -1)); }
+    }
+  });
+})();
 $("#fSearch").addEventListener("input", (e) => {
   filter.q = e.target.value.trim().toLowerCase();
   $("#searchClear").classList.toggle("hidden", !filter.q); renderList();
@@ -1670,6 +1703,9 @@ async function submitForm() {
   const fd = new FormData(form);
   if (!photos.length) return alertMsg("Kamida bitta rasm qo'shing 📷");
   if (!fd.get("hudud")) return alertMsg("Hududni tanlang 📍");
+  const tl = phoneDigits(fd.get("telefon")).length;
+  if (tl && tl < 9) { $("#telErr").classList.remove("hidden"); form.elements.telefon.focus(); return alertMsg("Telefon raqam to'liq emas 📞"); }
+  fd.set("telefon", tl ? phoneMask(fd.get("telefon")) : "");
   form.querySelectorAll(".f.hidden input, .two.hidden input").forEach((i) => i.name && fd.delete(i.name));
   fd.set("sharoitlar", JSON.stringify([...picked.sharoitlar]));
   fd.set("remont", curType === "Yer" ? "" : [...picked.remont][0] || "");
@@ -1728,7 +1764,7 @@ async function loadMine() {
           <div><b>#${e.id}</b> · ${esc(e.turi)}${e.nomi ? " · " + esc(e.nomi) : ""} <span class="st ${esc(e.holat)}">${esc(e.holat)}</span></div>
           ${(e.platformalar || []).length ? `<div class="plats">${e.platformalar.map((x) => esc(emA(x))).join("  ")}</div>` : ""}
           <div class="price" style="font-size:16px">${money(e.narx, e.valyuta)}</div>
-          <div class="place">📍 ${esc(e.hudud || "")}${e.telefon ? " · ☎️ " + esc(e.telefon) : ""}</div>
+          <div class="place">📍 ${esc(e.hudud || "")}${e.telefon ? " · ☎️ " + esc(prettyPhone(e.telefon)) : ""}</div>
           <div class="acts">
             ${e.holat !== "sotildi" ? `<button data-id="${e.id}" data-h="sotildi">✅ Sotildi</button>` : ""}
             ${e.holat !== "yashirin" ? `<button data-id="${e.id}" data-h="yashirin">🙈 Yashirish</button>` : ""}
@@ -1775,6 +1811,7 @@ let mineItems = [];
 function resetForm() {
   editId = null;
   $("#form").reset();
+  $("#form").elements.telefon.value = "+998"; $("#telErr").classList.add("hidden");
   photos.forEach((p) => { if (!p.remote) URL.revokeObjectURL(p.url); });
   photos = []; renderPhotos(); curType = "Kvartira";
   Object.values(picked).forEach((s) => s.clear());
@@ -1796,6 +1833,7 @@ function startEdit(e) {
   const set = (name, v) => { const el = form.elements[name]; if (el) el.value = v == null ? "" : String(v).replace(/\.0+$/, ""); };
   ["hudud", "manzil", "moljal", "narx", "valyuta", "xonalar", "yotoqxona", "mehmonxona", "maydon", "umumiy_maydon",
     "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "tavsif", "telefon", "nomi", "sanuzel"].forEach((k) => set(k, e[k]));
+  form.elements.telefon.value = phoneMask(e.telefon);
   if (!e.valyuta) set("valyuta", "USD");
   (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
   if (e.remont) picked.remont.add(e.remont);
