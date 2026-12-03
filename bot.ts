@@ -11,7 +11,7 @@ if (!SERVICE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
-const MINI_VER = "15"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
+const MINI_VER = "16"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
 const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
@@ -62,6 +62,11 @@ async function tg(method: string, body: Record<string, unknown>) {
 
 const isAdmin = (id: number | string) => ADMIN_IDS.includes(String(id));
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Telefon: +998(99)-008-72-72
+const ph = (p: unknown) => {
+  const t = String(p ?? "").trim(); let d = t.replace(/\D/g, ""); if (t.startsWith("+998") || (d.length === 12 && d.startsWith("998"))) d = d.slice(3);
+  return d.length === 9 ? `+998(${d.slice(0, 2)})-${d.slice(2, 5)}-${d.slice(5, 7)}-${d.slice(7)}` : String(p ?? "");
+};
 const fmt = (n: unknown) => (n == null ? "—" : Number(n).toLocaleString("en-US").replace(/,/g, " "));
 
 async function notifyAdmins(html: string) {
@@ -263,7 +268,7 @@ function shareCaption(e: any, l: Lang): string {
   const rest = sh.filter((t) => !BASE_TAGS.includes(t));
   if (kom.length) L.push("", "⚡️ " + esc(kom.join(", ")));
   if (rest.length) L.push("✅ " + esc(rest.join(", ")));
-  if (e.telefon) L.push("", `📞 ${esc(e.telefon)}`);
+  if (e.telefon) L.push("", `📞 ${esc(ph(e.telefon))}`);
   let out = L.join("\n");
   if (out.length > 1000) out = out.slice(0, 997) + "…";
   return out;
@@ -319,7 +324,7 @@ function socialCaption(e: any, net: "ig" | "fb" = "ig"): string {
     if (e.atrofida?.length) L.push(`📍 ${r ? "Рядом" : "Atrofida"}: ` + e.atrofida.map(w).join(", "));
     return L.join("\n");
   };
-  const tail: string[] = [`📞 ${e.telefon || ""}`];
+  const tail: string[] = e.telefon ? [`📞 ${ph(e.telefon)}`] : [];
   if (net === "ig") tail.push("📲 Barcha e'lonlar / Все объявления: @uy.taklif");
   else tail.push("📲 Barcha e'lonlar / Все объявления: facebook.com/uytaklif", "🤖 Telegram: t.me/uytaklif_bot");
   const tag = (x: string) => "#" + String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -519,7 +524,7 @@ async function api(req: Request, name: string) {
     await db.from("qiziqishlar").insert({ elon_id: id, mijoz_tg_id: user.id, mijoz_ism: fullName });
     await notifyAdmins(
       (body.quiet ? `📞 <b>Mijoz raqamni bosdi (qo'ng'iroq qilmoqchi)</b>` : `🔔 <b>Yangi mijoz qiziqdi!</b>`) + `\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
-        `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n` + (e.telefon ? `☎️ E'londagi raqam: ${esc(e.telefon)}\n` : "") +
+        `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n` + (e.telefon ? `☎️ E'londagi raqam: ${esc(ph(e.telefon))}\n` : "") +
         `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
     );
     if (!body.quiet) {
@@ -561,7 +566,7 @@ async function api(req: Request, name: string) {
       await db.from("qiziqishlar").insert({ elon_id: id, mijoz_tg_id: user.id, mijoz_ism: fullName });
       await notifyAdmins(
         `📞 <b>Mijoz qo'ng'iroq tugmasini bosdi</b>\n\n🏠 E'lon #${e.id}: ${esc(e.turi)}, ${esc(e.hudud)}${e.manzil ? ", " + esc(e.manzil) : ""}\n` +
-          `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n☎️ E'londagi raqam: ${esc(e.telefon)}\n` +
+          `💰 ${fmt(e.narx)} ${esc(e.valyuta)}\n☎️ E'londagi raqam: ${esc(ph(e.telefon))}\n` +
           `\n👤 <a href="tg://user?id=${user.id}">${esc(fullName)}</a>${user.username ? " @" + esc(user.username) : ""}`,
       );
     }
