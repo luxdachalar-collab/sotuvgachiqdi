@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Uy Taklif</title>
+<link rel="preconnect" href="https://kovkripuktlusenvpbej.supabase.co" crossorigin>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
@@ -557,7 +558,7 @@
     font: inherit; font-weight: 700; font-size: 14px; padding: 7px 14px; border-radius: 20px; cursor: pointer; }
   .sharebtn .lc { width: 17px; height: 17px; }
   .sharebtn:active { transform: scale(.96); }
-  .pcap { background: var(--gold); color: #fff; font-weight: 800; font-size: 21px; padding: 10px 16px; border-radius: 26px; white-space: nowrap; }
+  .pcap { background: var(--gold); color: #fff; font-weight: 800; font-size: 21px; padding: 1px 12px; line-height: 1.2; border-radius: 16px; white-space: nowrap; }
   .blk { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 13px 14px; margin-top: 10px; }
   .blk h3 { margin: 0 0 9px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; color: #fff; text-transform: none; letter-spacing: 0; }
   .blk h3 .lc { width: 21px; height: 21px; color: var(--gold2); }
@@ -586,14 +587,18 @@
   .caps.one .lc { width: 15px; height: 15px; flex: none; }
   @media (max-width: 360px) { .caps.one { gap: 4px; } .caps.one span { padding: 6px 4px; font-size: 11px; gap: 3px; } .caps.one .lc { width: 13px; height: 13px; } }
   .desc { white-space: pre-wrap; font-size: 14.5px; color: #DCE7F2; }
-  .favbig { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 13px;
-    border: 1.5px solid var(--gold); border-radius: 26px; background: transparent; color: var(--gold2); font-weight: 700; font-size: 17px; }
-  .favbig .lc { width: 23px; height: 23px; }
+  .frow { display: flex; gap: 10px; margin-top: 12px; }
+  .frow > * { flex: 1 1 0; min-width: 0; margin-top: 0 !important; }
+  .favbig, .vidbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; padding: 9px;
+    border: 1.5px solid var(--gold); border-radius: 26px; background: transparent; color: var(--gold2); font: inherit; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .vidbtn { background: rgba(7,158,255,.12); }
+  .favbig .lc, .vidbtn .lc { width: 19px; height: 19px; flex: none; }
+  .favbig span, .vidbtn span { overflow: hidden; text-overflow: ellipsis; }
   .favbig.on .lc { fill: var(--gold); stroke: var(--gold); }
-  .callbig { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin-top: 10px; padding: 14px;
-    border: 0; border-radius: 26px; background: var(--gold); color: #fff; font-weight: 800; font-size: 19px; }
-  .callbig .lc { width: 23px; height: 23px; }
-  @media (max-width: 360px) { .pcap { font-size: 18px; padding: 9px 13px; } .dtitle { font-size: 20px; } .stats b { font-size: 15px; } }
+  .callbig { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin-top: 10px; padding: 10px;
+    border: 0; border-radius: 26px; background: linear-gradient(145deg,#079EFF,#0571C9); color: #fff; font-weight: 800; font-size: 16px; }
+  .callbig .lc { width: 19px; height: 19px; }
+  @media (max-width: 360px) { .pcap { font-size: 18px; padding: 1px 10px; } .dtitle { font-size: 20px; } .stats b { font-size: 15px; } }
 
   /* tur tugmalari: dumaloq, ko'k gradient (C uslubi) */
   .cats { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px !important; margin-top: 10px; }
@@ -628,6 +633,28 @@
   .caps.sh span { flex: 1 1 auto; justify-content: center; }
   .caps:not(.one) span { padding: 6px 8px; font-size: 12.5px; border-radius: 15px; white-space: nowrap; }
   @media (max-width: 360px) { .card .price { font-size: 14.5px !important; padding: 4px 10px; } .caps:not(.one) span { padding: 5px 6px; font-size: 11.5px; } }
+  /* ---- To'liq ekran: Telegram tugmalari ostida qolmaslik ---- */
+  :root { --tgtop: 0px; }
+  body { padding-top: var(--tgtop); }
+  .vclose { top: calc(14px + var(--tgtop)); }
+  .vcount { top: calc(22px + var(--tgtop)); }
+  .vtrack { overscroll-behavior-x: contain; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
+  /* ---- E'lon rasmlari: barmoq bilan surish (scroll-snap) ---- */
+  .gmain { background: var(--bg2); }
+  .gtrack { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .gtrack::-webkit-scrollbar { display: none; }
+  .gslide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; background: var(--bg2) center / cover no-repeat; }
+  .gmain .gc, .gmain .gx { z-index: 2; pointer-events: none; }
+  .gdots { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; gap: 5px; z-index: 2; pointer-events: none; }
+  .gdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.5); transition: all .2s; }
+  .gdots i.on { width: 16px; border-radius: 3px; background: #fff; }
+  /* ---- Rasm burchaklari to'g'ri ---- */
+  .card .ph, .gmain { border-radius: 0 !important; }
+  /* ---- Yuklanmoqda (aylanma belgi) ---- */
+  .loader::before { content: ""; display: block; width: 30px; height: 30px; margin: 0 auto 12px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.15); border-top-color: #079EFF; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap">
 </head>
@@ -746,6 +773,7 @@
       <div class="f" id="isitishField"><span>Isitish tizimi</span><div class="tags" data-name="isitish" data-multi="1"></div></div>
       <div class="f" id="remontField"><span>Remonti</span><div class="tags" data-name="remont"></div></div>
       <div class="f"><span>Atrofida</span><div class="tags" data-name="atrofida" data-multi="1"></div></div>
+      <label class="f"><span>🎬 Video havolasi (YouTube, Instagram yoki boshqa)</span><input class="in" type="url" name="video" inputmode="url" placeholder="https://…"></label>
       <label class="f"><span>Tavsif</span><textarea class="in" name="tavsif" placeholder="Ta'mir, hujjatlar, jihozlar, qulayliklar…"></textarea></label>
       <label class="f"><span>📞 Telefon raqam (e'londa hammaga ko'rinadi)</span><input class="in" name="telefon" type="tel" inputmode="numeric" value="+998" placeholder="+998(90)-123-45-67"></label><div class="note hidden" id="telErr" style="color:#ff6b6b">Raqam to'liq emas: +998 dan keyin 9 ta raqam bo'lishi kerak</div>
       <div class="f"><span>Qayerga joylansin</span><div class="tags" data-name="platformalar" data-multi="1"></div>
@@ -813,7 +841,7 @@ const RU = {
   Turi: "Тип", Manzil: "Адрес", "Mo'ljal": "Ориентир", Yotoqxonalar: "Спальни", Mehmonxona: "Гостиная", "Yashash maydoni": "Жилая площадь",
   Eni: "Ширина", Uzunasi: "Длина", Qavat: "Этаж", "Qavatlar soni": "Этажность", Remonti: "Ремонт", "E'lon raqami": "Номер объявления",
   "Ma'lumotlar": "Информация", Kommunikatsiya: "Коммуникации", Sharoitlari: "Удобства", "Isitish tizimi": "Отопление",
-  Atrofida: "Рядом", Tavsif: "Описание", Aloqa: "Контакты", Telefon: "Телефон", Saqlangan: "В избранном", "Saqlab qo'yish": "В избранное",
+  Atrofida: "Рядом", Tavsif: "Описание", Aloqa: "Контакты", Telefon: "Телефон", Saqlangan: "В избранном", "Saqlab qo'yish": "В избранное", "Videoni ko'rish": "Смотреть видео",
   "📞 Qiziqaman": "📞 Интересует", "Narx kelishiladi": "Цена договорная",
   "Iltimos, botda 📞 Bog'lanish tugmasini bosing.": "Пожалуйста, нажмите в боте кнопку 📞 Связаться.",
   "✅ Rahmat! Operatorimiz tez orada siz bilan bog'lanadi.": "✅ Спасибо! Наш оператор скоро свяжется с вами.",
@@ -932,6 +960,7 @@ const LC = {
   "t-noturar": '<path d="M3 21V8l5-3v16"/><path d="M8 21V10h8v11"/><path d="M16 21V5l5 3v13"/><path d="M11 13h2M11 16h2"/><path d="M2 21h20"/>',
   ellipsis: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   "chevron-left": '<path d="m15 18-6-6 6-6"/>',
+  "circle-play": '<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4Z"/>',
   expand: '<path d="m21 21-6-6m6 6v-4.8m0 4.8h-4.8"/><path d="M3 16.2V21m0 0h4.8M3 21l6-6"/><path d="M21 7.8V3m0 0h-4.8M21 3l-6 6"/><path d="M3 7.8V3m0 0h4.8M3 3l6 6"/>',
   "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   bath: '<path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
@@ -995,6 +1024,9 @@ const maskD = (d) => {
   if (d.length > 7) o += "-" + d.slice(7, 9);
   return o;
 };
+// Qo'ng'iroq tugmasi uchun: +998 99 777 02 22
+const spacedPhone = (p) => { const d = phoneDigits(p); return d.length === 9 ? `+998 ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}` : String(p || ""); };
+const videoUrl = (e) => [e.video_instagram, e.video_youtube].find((v) => /^https:\/\//i.test(String(v || "").trim())) || "";
 const prettyPhone = (p) => (phoneDigits(p).length === 9 ? phoneMask(p) : String(p || ""));
 const HEART = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.4-9.3C1.4 7.8 3.4 4.5 6.7 4.2c2-.2 3.7.9 5.3 2.7 1.6-1.8 3.3-2.9 5.3-2.7 3.3.3 5.3 3.6 4.1 6.8-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>';
 
@@ -1284,17 +1316,34 @@ $("#list").addEventListener("click", (ev) => {
   haptic(); openDetail(Number(c.dataset.id));
 });
 
+// Oxirgi ro'yxat telefonda saqlanadi: keyingi ochilishda darhol ko'rinadi, keyin serverdan yangisi keladi
+const LIST_CACHE = "list_cache_v1";
+function openSharedFromList() {
+  const sp = params.get("e") || String(tg?.initDataUnsafe?.start_param || "").replace(/^e/, "");
+  if (sp && !window.__openedShared && items.some((x) => x.id === Number(sp))) {
+    window.__openedShared = true; renderList(); openDetail(Number(sp)); return true;
+  }
+  return false;
+}
 async function loadList() {
+  let cached = false;
+  try {
+    const c = JSON.parse(localStorage.getItem(LIST_CACHE) || "null");
+    if (Array.isArray(c) && c.length) {
+      items = c; cached = true; renderChips();
+      if (!openSharedFromList()) renderList();
+    }
+  } catch (_) { /* */ }
   try {
     const r = await fetch(`${API}?api=list`);
     const d = await r.json();
-    items = d.items || [];
-    if (Array.isArray(d.items)) { listLoaded = true; pruneFavs(); renderChips(); }
-    const sp = params.get("e") || String(tg?.initDataUnsafe?.start_param || "").replace(/^e/, "");
-    if (sp && !window.__openedShared && items.some((x) => x.id === Number(sp))) {
-      window.__openedShared = true; renderList(); openDetail(Number(sp)); return;
-    }
+    if (!Array.isArray(d.items)) throw new Error(d.error || "list");
+    items = d.items;
+    listLoaded = true; pruneFavs(); renderChips();
+    try { localStorage.setItem(LIST_CACHE, JSON.stringify(items)); } catch (_) { /* joy yetmasa — keshsiz ishlaydi */ }
+    if (openSharedFromList()) return;
   } catch (e) {
+    if (cached) return; // internet yo'q — eski ro'yxat qoladi
     $("#list").innerHTML = LANG === "ru" ? `<div class="empty"><b>${I("x")}</b>Проблема с интернетом. Попробуйте ещё раз.</div>`
       : `<div class="empty"><b>${I("x")}</b>Internet bilan muammo. Qayta urinib ko'ring.</div>`;
     return;
@@ -1352,14 +1401,17 @@ function openDetail(id) {
   const thumbs = photos.length > 1 ? photos.slice(0, photos.length > 6 ? 5 : 6) : [];
   const extra = photos.length > 6 ? photos.length - 5 : 0;
   const fav = favs.has(e.id);
+  const video = videoUrl(e);
   $("#vDetail").innerHTML = `
     <div class="dtop">
       <button class="cbtnr" id="dBack" aria-label="Orqaga">${I("chevron-left")}</button>
       <div class="dlogo"><b>UY<span>TAKLIF</span></b><small>${t("Ko'chmas mulk savdosi")}</small></div>
       <div class="rbtns"><button class="cbtnr heart ${fav ? "on" : ""}" id="dFav" aria-label="${t("Saqlab qo'yish")}">${I("heart")}</button></div>
     </div>
-    <div class="gmain" id="gmain" style="background-image:url('${esc(photos[0] || "")}')">
+    <div class="gmain" id="gmain">
+      <div class="gtrack" id="gtrack">${photos.map((p) => `<div class="gslide" data-bg="${esc(p)}"></div>`).join("")}</div>
       ${photos.length ? `<span class="gc">${I("images")}<span id="gcount">1/${photos.length}</span></span><span class="gx">${I("expand")}</span>` : ""}
+      ${photos.length > 1 && photos.length <= 12 ? `<div class="gdots" id="gdots">${photos.map((_, i) => `<i class="${i === 0 ? "on" : ""}"></i>`).join("")}</div>` : ""}
     </div>
     ${thumbs.length ? `<div class="thumbs" id="thumbs">${thumbs.map((p, i) => `<button type="button" class="${i === 0 ? "on" : ""}" data-i="${i}" style="background-image:url('${esc(p)}')"></button>`).join("")}${extra ? `<button type="button" class="plus" data-i="5">+${extra}</button>` : ""}</div>` : ""}
     <div class="dhead">
@@ -1377,30 +1429,37 @@ function openDetail(id) {
     ${rest.length ? `<div class="blk"><h3>${I("sofa")}${t("Sharoitlar")}</h3><div class="caps sh">${rest.map((x) => `<span>${esc(tagTxt(e, x))}</span>`).join("")}</div></div>` : ""}
     ${(e.atrofida || []).length ? `<div class="blk"><h3>${I("map-pin")}${t("Atrofida")}</h3><div class="caps">${e.atrofida.map((x) => `<span>${esc(t(x))}</span>`).join("")}</div></div>` : ""}
     ${e.tavsif ? `<div class="blk"><h3>${I("file-text")}${t("Tavsif")}</h3><div class="desc">${esc(e.tavsif)}</div></div>` : ""}
-    <button class="favbig heart ${fav ? "on" : ""}" id="favBtn">${I("heart")}<span>${fav ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button>
-    <button class="callbig" id="callBtn">${e.telefon ? I("phone") + `<span>${esc(prettyPhone(e.telefon))}</span>` : `<span>${t("Qiziqaman")}</span>`}</button>
+    <div class="frow"><button class="favbig heart ${fav ? "on" : ""}" id="favBtn">${I("heart")}<span>${fav ? t("Saqlangan") : t("Saqlab qo'yish")}</span></button>${video ? `<button class="vidbtn" id="vidBtn">${I("circle-play")}<span>${t("Videoni ko'rish")}</span></button>` : ""}</div>
+    <button class="callbig" id="callBtn">${e.telefon ? I("phone") + `<span>${esc(spacedPhone(e.telefon))}</span>` : `<span>${t("Qiziqaman")}</span>`}</button>
     <div style="height:16px"></div>`;
-  const setG = (i) => {
-    galIdx = i;
-    $("#gmain").style.backgroundImage = `url('${photos[i]}')`;
-    if ($("#gcount")) $("#gcount").textContent = `${i + 1}/${photos.length}`;
-    document.querySelectorAll("#thumbs button").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === i && !b.classList.contains("plus")));
+  // Rasmlar dangasa yuklanadi: joriy, oldingi va keyingi 2 tasi
+  const gtrack = $("#gtrack");
+  const lazyG = (i) => {
+    [...gtrack.children].forEach((s, k) => {
+      if (k >= i - 1 && k <= i + 2 && s.dataset.bg) { s.style.backgroundImage = `url('${s.dataset.bg}')`; delete s.dataset.bg; }
+    });
   };
+  const markG = (i) => {
+    galIdx = i;
+    if ($("#gcount")) $("#gcount").textContent = `${i + 1}/${photos.length}`;
+    document.querySelectorAll("#gdots i").forEach((d, k) => d.classList.toggle("on", k === i));
+    document.querySelectorAll("#thumbs button").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === i && !b.classList.contains("plus")));
+    lazyG(i);
+  };
+  const setG = (i) => { markG(i); gtrack.scrollTo({ left: i * gtrack.clientWidth, behavior: "smooth" }); };
+  lazyG(0);
+  gtrack.addEventListener("scroll", () => {
+    const i = Math.max(0, Math.min(photos.length - 1, Math.round(gtrack.scrollLeft / (gtrack.clientWidth || 1))));
+    if (i !== galIdx) markG(i);
+  }, { passive: true });
   $("#thumbs")?.addEventListener("click", (ev) => {
     const b = ev.target.closest("button[data-i]"); if (!b) return;
     haptic();
     if (b.classList.contains("plus")) return openViewer(photos, 5);
     setG(Number(b.dataset.i));
   });
-  // asosiy rasmni surish
-  let sx = null;
-  $("#gmain").addEventListener("touchstart", (ev) => { sx = ev.touches[0].clientX; }, { passive: true });
-  $("#gmain").addEventListener("touchend", (ev) => {
-    if (sx == null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null;
-    if (Math.abs(dx) > 40 && photos.length > 1) { setG((galIdx + (dx < 0 ? 1 : -1) + photos.length) % photos.length); gmainSwiped = true; }
-  });
-  let gmainSwiped = false;
-  $("#gmain").addEventListener("click", () => { if (gmainSwiped) { gmainSwiped = false; return; } if (photos.length) openViewer(photos, galIdx); });
+  // rasm bosilsa — to'liq ekranda ko'rish (surish brauzerning o'zida, scroll-snap)
+  $("#gmain").addEventListener("click", () => { if (photos.length) openViewer(photos, galIdx); });
   $("#dBack").addEventListener("click", () => { haptic(); show("catalog"); });
   const syncFav = () => {
     const on = favs.has(id);
@@ -1410,6 +1469,7 @@ function openDetail(id) {
   $("#dFav").addEventListener("click", () => { toggleFav(id); syncFav(); });
   $("#favBtn").addEventListener("click", () => { toggleFav(id); syncFav(); });
   $("#callBtn").addEventListener("click", mainAction);
+  $("#vidBtn")?.addEventListener("click", () => { haptic(); if (tg?.openLink) tg.openLink(video); else window.open(video, "_blank"); });
   $("#dMore").addEventListener("click", () => shareListing(e));
   prepareShare(e);
   show("detail");
@@ -1595,6 +1655,7 @@ $("#photos").addEventListener("click", (ev) => {
 // Kompyuter: sichqoncha bilan ushlab suriladi. Telefon: ~0.35 s bosib turib, keyin suriladi.
 let drag = null, dragClickBlock = 0;
 function dragStart(tile, x, y) {
+  try { tg?.disableVerticalSwipes?.(); } catch (_) { /* */ }
   if (drag) dragEnd();
   if (!tile.isConnected) return;
   const r = tile.getBoundingClientRect();
@@ -1921,6 +1982,7 @@ function startEdit(e) {
   ["hudud", "manzil", "moljal", "narx", "valyuta", "xonalar", "yotoqxona", "mehmonxona", "maydon", "umumiy_maydon",
     "eni", "uzunasi", "qavat", "qavatlar_soni", "basseyn_ochiq", "basseyn_yopiq", "kompyuter", "tavsif", "telefon", "nomi", "sanuzel"].forEach((k) => set(k, e[k]));
   form.elements.telefon.value = phoneMask(e.telefon);
+  set("video", videoUrl(e));
   if (!e.valyuta) set("valyuta", "USD");
   (e.sharoitlar || []).forEach((t) => picked.sharoitlar.add(t));
   if (e.remont) picked.remont.add(e.remont);
@@ -2016,9 +2078,29 @@ function syncMainButton() {
 tg?.BackButton.onClick(() => (viewerOpen ? closeViewer() : show("catalog")));
 $("#adminBtn").addEventListener("click", () => { haptic(); if (currentView === "admin") goHome(); else show("admin"); });
 
+/* ---------- To'liq ekran (faqat telefonda) ---------- */
+function applyTgTop() {
+  let top = 0;
+  try {
+    if (tg?.isFullscreen) top = (tg.safeAreaInset?.top || 0) + (tg.contentSafeAreaInset?.top || 0) + 10;
+  } catch (_) { /* */ }
+  document.documentElement.style.setProperty("--tgtop", top + "px");
+}
+function setupFullscreen() {
+  if (!inTelegram || !tg) return;
+  try {
+    ["fullscreenChanged", "safeAreaChanged", "contentSafeAreaChanged", "viewportChanged"].forEach((ev) => tg.onEvent(ev, applyTgTop));
+    applyTgTop();
+    const phone = tg.platform === "ios" || tg.platform === "android";
+    if (phone && tg.isVersionAtLeast?.("8.0") && !tg.isFullscreen) tg.requestFullscreen();
+  } catch (_) { /* eski Telegram — oddiy expand() qoladi */ }
+}
+
 /* ---------- Ishga tushirish ---------- */
 (async function init() {
   tg?.ready(); tg?.expand();
+  setupFullscreen();
+  try { tg?.disableVerticalSwipes?.(); } catch (_) { /* rasm surganda Mini App yopilmasin */ }
   try { tg?.setHeaderColor("#081522"); tg?.setBackgroundColor("#081522"); tg?.setBottomBarColor?.("#081522"); } catch (_) { /* */ }
   hydrateIcons();
   translateStatic();
