@@ -125,25 +125,59 @@ const contactKeyboard = (l: Lang) => ({
 });
 const isTxt = (text: string, key: "contact" | "lang" | "back") => text === TXT.uz[key] || text === TXT.ru[key];
 
-async function welcome(chat: number, from: number, l: Lang) {
+async function welcome(send: Send, chat: number, from: number, l: Lang) {
   await tg("setChatMenuButton", { chat_id: chat, menu_button: { type: "web_app", text: TXT[l].menuBtn, web_app: { url: miniUrl(l) } } });
   if (isAdmin(from)) {
-    return tg("sendMessage", {
+    return send("sendMessage", {
       chat_id: chat,
       text: "👨‍💼 Admin panel.\nE'lon qo'shish va boshqarish uchun pastdagi ⚙️ Admin panel tugmasini bosing.",
       reply_markup: adminKeyboard(l),
     });
   }
-  await tg("sendMessage", {
+  await send("sendMessage", {
     chat_id: chat,
     text: TXT[l].welcome,
     reply_markup: { inline_keyboard: [[{ text: TXT[l].open, web_app: { url: miniUrl(l) } }]] },
   });
-  return tg("sendMessage", { chat_id: chat, text: TXT[l].orMenu, reply_markup: clientKeyboard(l) });
+  return send("sendMessage", { chat_id: chat, text: TXT[l].orMenu, reply_markup: clientKeyboard(l) });
+}
+
+// ---------- Toza chat: shaxsiy chatda faqat botning oxirgi javobi qoladi ----------
+// Foydalanuvchiga ketgan javoblar kuzatiladi (adminga bildirishnomalar kuzatilmaydi, o'chmaydi).
+type Send = (method: string, body: Record<string, unknown>) => Promise<any>;
+const TRACKED = ["sendMessage", "sendPhoto", "sendContact"];
+function tracker() {
+  const ids: number[] = [];
+  const send: Send = async (method, body) => {
+    const r = await tg(method, body);
+    if (r?.ok && TRACKED.includes(method) && r.result?.message_id) ids.push(r.result.message_id);
+    return r;
+  };
+  return { ids, send };
+}
+async function getMsgs(user: number): Promise<number[]> {
+  const { data } = await db.from("bot_foydalanuvchilar").select("xabarlar").eq("tg_id", user).maybeSingle();
+  return ((data?.xabarlar as unknown[]) || []).map(Number).filter(Boolean);
+}
+async function setMsgs(user: number, ids: number[]) {
+  await db.from("bot_foydalanuvchilar").upsert({ tg_id: user, xabarlar: ids.slice(-50) });
+}
+// Eski javoblar + foydalanuvchi xabarlari bitta so'rovda o'chiriladi (48 soatdan eskisi o'chmaydi — bu normal)
+async function tidy(chat: number, user: number, newIds: number[], userMsgs: number[]) {
+  try {
+    const del = [...new Set([...(await getMsgs(user)), ...userMsgs])].filter((id) => id && !newIds.includes(id));
+    if (del.length) await tg("deleteMessages", { chat_id: chat, message_ids: del.slice(-100) }).catch(() => {});
+    await setMsgs(user, newIds);
+  } catch (e) { console.error("tidy", e); }
+}
+// Mini App'dan yuborilgan xabarlar darhol o'chmaydi — keyingi qadamda o'chadi
+async function remember(user: number, ids: number[]) {
+  if (!ids.length) return;
+  try { await setMsgs(user, [...(await getMsgs(user)), ...ids]); } catch (e) { console.error("remember", e); }
 }
 
 // ---------- Bot xabarlari ----------
-async function handle(u: any) {
+async function handle(u: any, send: Send) {
   const cq = u.callback_query;
   if (cq) {
     const d = String(cq.data ?? "");
@@ -152,7 +186,7 @@ async function handle(u: any) {
       await setLang(cq.from.id, l);
       await tg("answerCallbackQuery", { callback_query_id: cq.id, text: l === "ru" ? "Русский ✅" : "O'zbekcha ✅" });
       if (cq.message) await tg("deleteMessage", { chat_id: cq.message.chat.id, message_id: cq.message.message_id }).catch(() => {});
-      return welcome(cq.message?.chat.id ?? cq.from.id, cq.from.id, l);
+      return welcome(send, cq.message?.chat.id ?? cq.from.id, cq.from.id, l);
     }
     return tg("answerCallbackQuery", { callback_query_id: cq.id });
   }
@@ -165,7 +199,7 @@ async function handle(u: any) {
   const admin = isAdmin(from);
 
   if (text === "/id") {
-    return tg("sendMessage", { chat_id: chat, text: "Sizning Telegram ID: " + from });
+    return send("sendMessage", { chat_id: chat, text: "Sizning Telegram ID: " + from });
   }
 
   // Ulashilgan post orqali kelgan: /start e123 -> e'lonni Mini App'da ochish tugmasi
@@ -174,7 +208,7 @@ async function handle(u: any) {
     let l0 = await getLang(from);
     if (!l0) { l0 = m.from?.language_code === "ru" ? "ru" : "uz"; await setLang(from, l0); }
     await tg("setChatMenuButton", { chat_id: chat, menu_button: { type: "web_app", text: TXT[l0].menuBtn, web_app: { url: miniUrl(l0) } } });
-    return tg("sendMessage", {
+    return send("sendMessage", {
       chat_id: chat,
       text: l0 === "ru" ? "🏡 Нажмите кнопку ниже, чтобы открыть объявление 👇" : "🏡 E'lonni ochish uchun pastdagi tugmani bosing 👇",
       reply_markup: { inline_keyboard: [[{ text: l0 === "ru" ? "🏠 Открыть объявление" : "🏠 E'lonni ochish", web_app: { url: miniUrl(l0, "&e=" + sp[1]) } }]] },
@@ -183,7 +217,7 @@ async function handle(u: any) {
 
   const saved = await getLang(from);
   if (!saved || isTxt(text, "lang") || text === "/lang") {
-    return tg("sendMessage", { chat_id: chat, text: "Tilni tanlang / Выберите язык 👇", reply_markup: langPicker });
+    return send("sendMessage", { chat_id: chat, text: "Tilni tanlang / Выберите язык 👇", reply_markup: langPicker });
   }
   const l: Lang = saved;
   const menu = admin ? adminKeyboard(l) : clientKeyboard(l);
@@ -197,14 +231,14 @@ async function handle(u: any) {
     await notifyAdmins(
       `📞 <b>Mijoz raqamini yubordi</b>${l === "ru" ? " 🇷🇺" : ""}\n👤 <a href="tg://user?id=${from}">${esc(name)}</a>${m.from.username ? " @" + esc(m.from.username) : ""}\n☎️ ${esc(phone)}`,
     );
-    return tg("sendMessage", { chat_id: chat, text: TXT[l].thanks, reply_markup: menu });
+    return send("sendMessage", { chat_id: chat, text: TXT[l].thanks, reply_markup: menu });
   }
 
   if (isTxt(text, "contact")) {
-    return tg("sendMessage", { chat_id: chat, text: TXT[l].askPhone, reply_markup: contactKeyboard(l) });
+    return send("sendMessage", { chat_id: chat, text: TXT[l].askPhone, reply_markup: contactKeyboard(l) });
   }
 
-  return welcome(chat, from, l);
+  return welcome(send, chat, from, l);
 }
 
 
@@ -612,7 +646,9 @@ async function api(req: Request, name: string) {
     );
     if (!body.quiet) {
       const l: Lang = (await getLang(user.id)) ?? (body.lang === "ru" ? "ru" : "uz");
-      await tg("sendMessage", { chat_id: user.id, text: TXT[l].interest(e.id), reply_markup: contactKeyboard(l) });
+      const t = tracker();
+      await t.send("sendMessage", { chat_id: user.id, text: TXT[l].interest(e.id), reply_markup: contactKeyboard(l) });
+      await remember(user.id, t.ids);
     }
     return json({ ok: true });
   }
@@ -661,11 +697,13 @@ async function api(req: Request, name: string) {
     }
     phone = phone.replace(/[^\d+]/g, "");
     if (phone.length < 7) return json({ error: "phone" }, 400);
-    await tg("sendMessage", {
+    const t = tracker();
+    await t.send("sendMessage", {
       chat_id: user.id,
       text: l === "ru" ? "📞 Нажмите на контакт ниже и выберите «Позвонить»:" : "📞 Quyidagi kontaktni bosing va «Qo'ng'iroq qilish»ni tanlang:",
     });
-    await tg("sendContact", { chat_id: user.id, phone_number: phone, first_name: label });
+    await t.send("sendContact", { chat_id: user.id, phone_number: phone, first_name: label });
+    await remember(user.id, t.ids);
     return json({ ok: true });
   }
 
@@ -898,7 +936,15 @@ Deno.serve(async (req) => {
     return new Response("forbidden", { status: 403 });
   }
   try {
-    await handle(await req.json());
+    const u = await req.json();
+    const t = tracker();
+    await handle(u, t.send); // AVVAL yangi javob, KEYIN eskisini o'chirish — chat bo'sh qolmaydi
+    const msg = u.message ?? u.callback_query?.message;
+    const chat = msg?.chat;
+    const from = (u.message ?? u.callback_query)?.from?.id;
+    if (chat?.type === "private" && from && t.ids.length) {
+      await tidy(chat.id, from, t.ids, u.message?.message_id ? [u.message.message_id] : []);
+    }
   } catch (e) {
     console.error(e);
   }
