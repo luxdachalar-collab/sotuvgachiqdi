@@ -11,9 +11,9 @@ if (!SERVICE_KEY) {
 const db = createClient(SUPABASE_URL, SERVICE_KEY);
 const API = "https://api.telegram.org/bot" + TOKEN;
 const MINI_URL = "https://luxdachalar-collab.github.io/sotuvgachiqdi/";
-const MINI_VER = "18"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
+const MINI_VER = "20"; // Mini App yangilanganda oshiring — Telegram keshini yangilaydi
 const BUCKET = "elon-rasmlar";
-const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,kompyuter,isitish,nomi,platformalar,sanuzel,yaratilgan";
+const PUBLIC_FIELDS = "id,turi,hudud,manzil,narx,valyuta,xonalar,maydon,maydon_birlik,qavat,qavatlar_soni,tavsif,rasmlar,sharoitlar,remont,atrofida,telefon,moljal,yotoqxona,mehmonxona,umumiy_maydon,eni,uzunasi,basseyn_ochiq,basseyn_yopiq,kompyuter,video_instagram,video_youtube,isitish,nomi,platformalar,sanuzel,yaratilgan";
 const STATUSES = ["faol", "sotildi", "yashirin"];
 
 const CORS = {
@@ -245,6 +245,49 @@ async function pageToken(): Promise<string | null> {
   if (!d.access_token) return null;
   await db.from("bot_sozlamalar").upsert({ kalit: "fb_page_token", qiymat: d.access_token });
   return d.access_token;
+}
+
+// ---------- Ulashilgan post rasmi to'liq chiqishi uchun: Telegram file_id ----------
+// Rasm bir marta admin chatiga jim yuboriladi, file_id olinadi va xabar darhol o'chiriladi.
+// file_id bazada saqlanadi (bot_sozlamalar, kalit "fid:<url>") — keyingi safar darhol olinadi.
+async function photoFileId(url: string): Promise<string | null> {
+  if (!url) return null;
+  const key = "fid:" + url;
+  const { data } = await db.from("bot_sozlamalar").select("qiymat").eq("kalit", key).maybeSingle();
+  if (data?.qiymat) return data.qiymat;
+  const chat = ADMIN_IDS[0];
+  if (!chat) return null;
+  const r = await tg("sendPhoto", { chat_id: chat, photo: url, disable_notification: true });
+  if (!r?.ok) return null;
+  const sizes = r.result?.photo || [];
+  const fid = sizes.length ? sizes[sizes.length - 1].file_id : null;
+  await tg("deleteMessage", { chat_id: chat, message_id: r.result.message_id }).catch(() => {});
+  if (fid) await db.from("bot_sozlamalar").upsert({ kalit: key, qiymat: fid });
+  return fid;
+}
+// Zaxira: rasmning haqiqiy o'lchami (JPEG/PNG boshidagi 128 KB dan)
+async function imageSize(url: string): Promise<{ w: number; h: number } | null> {
+  try {
+    const r = await fetch(url, { headers: { Range: "bytes=0-131071" } });
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b[0] === 0x89 && b[1] === 0x50) { // PNG
+      const v = new DataView(b.buffer);
+      return { w: v.getUint32(16), h: v.getUint32(20) };
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) { // JPEG
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        const len = (b[i + 2] << 8) | b[i + 3];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+          return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+        }
+        i += 2 + len;
+      }
+    }
+  } catch (_) { /* */ }
+  return null;
 }
 
 const BASE_TAGS = ["Gaz", "Svet", "Suv", "Kanalizatsiya"];
@@ -511,12 +554,33 @@ const arr = (v: unknown): string[] => {
   } catch (_) { return []; }
 };
 
-async function api(req: Request, name: string) {
-  if (name === "list") {
+// ---------- E'lonlar ro'yxati keshi (15 soniya) ----------
+// Bir vaqtda kelgan so'rovlar bitta baza so'rovini kutadi (listBusy). Admin yozsa kesh darhol tozalanadi.
+let listCache: { at: number; body: string } | null = null;
+let listBusy: Promise<string> | null = null;
+const LIST_TTL = 15_000;
+function clearListCache() { listCache = null; }
+async function listBody(force = false): Promise<string> {
+  if (!force && listCache && Date.now() - listCache.at < LIST_TTL) return listCache.body;
+  if (listBusy) return listBusy;
+  listBusy = (async () => {
     const { data, error } = await db.from("elonlar").select(PUBLIC_FIELDS).eq("holat", "faol")
       .order("id", { ascending: false }).limit(500);
-    if (error) return json({ error: error.message }, 500);
-    return json({ items: data });
+    if (error) throw new Error(error.message);
+    const body = JSON.stringify({ items: data });
+    listCache = { at: Date.now(), body };
+    return body;
+  })();
+  try { return await listBusy; } finally { listBusy = null; }
+}
+
+async function api(req: Request, name: string) {
+  if (name === "list") {
+    try {
+      return new Response(await listBody(), { headers: { ...CORS, "content-type": "application/json" } });
+    } catch (e) {
+      return json({ error: (e as Error).message }, 500);
+    }
   }
 
   const ct = req.headers.get("content-type") ?? "";
@@ -562,9 +626,15 @@ async function api(req: Request, name: string) {
     const photo = (e.rasmlar || [])[0];
     const btn = { inline_keyboard: [[{ text: l === "ru" ? "🏠 Подробнее" : "🏠 Batafsil ko'rish", url: `https://t.me/${BOT_USERNAME}?startapp=e${e.id}` }]] };
     const caption = shareCaption(e, l);
-    const result = photo
-      ? { type: "photo", id: "e" + e.id + "_" + Date.now(), photo_url: photo, thumbnail_url: photo, caption, parse_mode: "HTML", reply_markup: btn }
-      : { type: "article", id: "e" + e.id + "_" + Date.now(), title: e.nomi || e.turi, input_message_content: { message_text: caption, parse_mode: "HTML" }, reply_markup: btn };
+    const rid = "e" + e.id + "_" + Date.now();
+    let result: Record<string, unknown>;
+    const fid = photo ? await photoFileId(photo).catch(() => null) : null;
+    if (fid) result = { type: "photo", id: rid, photo_file_id: fid, caption, parse_mode: "HTML", reply_markup: btn };
+    else if (photo) {
+      const sz = await imageSize(photo);
+      result = { type: "photo", id: rid, photo_url: photo, thumbnail_url: photo, caption, parse_mode: "HTML", reply_markup: btn,
+        ...(sz ? { photo_width: sz.w, photo_height: sz.h } : {}) };
+    } else result = { type: "article", id: "e" + e.id + "_" + Date.now(), title: e.nomi || e.turi, input_message_content: { message_text: caption, parse_mode: "HTML" }, reply_markup: btn };
     const r = await tg("savePreparedInlineMessage", { user_id: user.id, result, allow_user_chats: true, allow_bot_chats: true, allow_group_chats: true, allow_channel_chats: true });
     if (!r?.ok) return json({ error: r?.description || "share" }, 500);
     return json({ ok: true, id: r.result.id });
@@ -611,6 +681,7 @@ async function api(req: Request, name: string) {
     const holat = String(body.holat);
     if (!STATUSES.includes(holat)) return json({ error: "holat" }, 400);
     const { error } = await db.from("elonlar").update({ holat }).eq("id", Number(body.id));
+    clearListCache();
     if (error) return json({ error: error.message }, 500);
     // Sotildi / yashirildi — postlar tarmoqlardan olinadi; qayta faol bo'lsa avtomatik qayta chiqmaydi
     later(holat !== "faol" ? removeFrom(Number(body.id), SOCIAL).then(() => undefined) : INSTANT ? autopost(Number(body.id)) : Promise.resolve());
@@ -621,13 +692,16 @@ async function api(req: Request, name: string) {
     // Rasmlar tartibi: "r:<eski url>" yoki "n:<yangi fayl raqami>"
     const files = form.getAll("photos").filter((x) => x instanceof File) as File[];
     const order = arr(form.get("order"));
-    const newUrls: string[] = [];
-    for (const file of files.slice(0, 20)) {
-      const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
+    // Rasmlar bir vaqtda (parallel) yuklanadi — tartib saqlanadi
+    const day = new Date().toISOString().slice(0, 10);
+    const up = await Promise.all(files.slice(0, 20).map(async (file) => {
+      const path = `${day}/${crypto.randomUUID()}.jpg`;
       const { error } = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type || "image/jpeg" });
-      if (error) return json({ error: "Rasm yuklanmadi: " + error.message }, 500);
-      newUrls.push(db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
-    }
+      return error ? { error: error.message } : { url: db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl };
+    }));
+    const upErr = up.find((x) => "error" in x);
+    if (upErr) return json({ error: "Rasm yuklanmadi: " + (upErr as { error: string }).error }, 500);
+    const newUrls: string[] = up.map((x) => (x as { url: string }).url);
     const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
     let urls: string[] = order.length
       ? order.map((o) => (o.startsWith("n:") ? newUrls[Number(o.slice(2))] : o.startsWith("r:") ? o.slice(2) : ""))
@@ -671,6 +745,9 @@ async function api(req: Request, name: string) {
       atrofida: arr(form.get("atrofida")),
       isitish: arr(form.get("isitish")),
       nomi: str(form.get("nomi")),
+      // Video havolasi: faqat https:// bilan boshlansa saqlanadi
+      video_instagram: /^https:\/\//i.test(String(form.get("video") ?? "").trim()) ? String(form.get("video")).trim().slice(0, 600) : null,
+      video_youtube: null, // eski ustun: endi bitta maydon (video_instagram) ishlatiladi
       platformalar: arr(form.get("platformalar")),
       rasmlar: urls,
       muqova,
@@ -683,7 +760,9 @@ async function api(req: Request, name: string) {
       for (const r of ids || []) { if (r.id === free) free++; else if (r.id > free) break; }
       row.id = free;
       const { data, error } = await db.from("elonlar").insert(row).select("id").single();
+      clearListCache();
       if (error) return json({ error: error.message }, 500);
+      later(photoFileId(urls[0]).then(() => undefined)); // ulashish uchun rasm oldindan tayyorlanadi
       if (INSTANT) later(autopost(data.id));
       else if ((row.platformalar as string[]).some((p) => SOCIAL.includes(p))) {
         later(queueList().then((q) => notifyAdmins(`📋 E'lon #${data.id} Instagram/Facebook navbatiga qo'shildi (navbatda ${q.length} ta). Kuniga 5 mahal chiqadi: 08:00, 15:00, 18:00, 21:00, 00:00.`)));
@@ -694,7 +773,9 @@ async function api(req: Request, name: string) {
     const { data: old } = await db.from("elonlar").select("rasmlar,muqova").eq("id", id).maybeSingle();
     if (!old) return json({ error: "E'lon topilmadi" }, 404);
     const { error } = await db.from("elonlar").update(row).eq("id", id);
+    clearListCache();
     if (error) return json({ error: error.message }, 500);
+    later(photoFileId(urls[0]).then(() => undefined));
     const removed = [...(old.rasmlar || []), old.muqova].filter((u: string) => u && !urls.includes(u) && u !== muqova && u.startsWith(prefix));
     if (removed.length) await db.storage.from(BUCKET).remove(removed.map((u: string) => decodeURIComponent(u.slice(prefix.length))));
     // "Qaytadan qo'yaymi? → Ha" deyilgan platformalar darhol qayta chiqadi (eski post ham qoladi)
@@ -716,12 +797,14 @@ async function api(req: Request, name: string) {
       // Faqat tarmoqdan: "Qayerga joylansin"dagi shu belgi ham olib tashlanadi (muvaffaqiyatli o'chganlari)
       const left = (old.platformalar || []).filter((p: string) => !done.includes(p) && !(plats.includes(p) && !fail.includes(p)));
       await db.from("elonlar").update({ platformalar: left }).eq("id", id);
+      clearListCache();
       if (done.length) await notifyAdmins(`🗑 E'lon #${id}: ${done.map((p) => LABEL[p]).join(", ")}'dan o'chirildi`);
       return json({ ok: true, done, fail });
     }
     if (done.length) await notifyAdmins(`🗑 E'lon #${id}: ${done.map((p) => LABEL[p]).join(", ")}'dan o'chirildi`);
     await db.from("qiziqishlar").delete().eq("elon_id", id);
     const { error } = await db.from("elonlar").delete().eq("id", id);
+    clearListCache();
     if (error) return json({ error: error.message }, 500);
     const prefix = SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/";
     const paths = [...(old.rasmlar || []), old.muqova].filter((u: string) => u && u.startsWith(prefix)).map((u: string) => decodeURIComponent(u.slice(prefix.length)));
@@ -736,6 +819,12 @@ async function api(req: Request, name: string) {
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+
+  // Funksiyani "issiq" saqlash: pg_cron har 5 daqiqada ?ping=1 chaqiradi; fonda ro'yxat keshi yangilanadi
+  if (url.searchParams.has("ping")) {
+    later(listBody(true).then(() => undefined));
+    return new Response("pong", { headers: CORS });
+  }
 
   const apiName = url.searchParams.get("api");
   if (apiName) {
